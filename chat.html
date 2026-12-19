@@ -26,7 +26,7 @@
   .userInfo { display: flex; align-items: center; gap: 8px; overflow: hidden; }
   .userInfo img {
     width: 28px; height: 28px; border-radius: 50%;
-    border: 1px solid #00ff41; object-fit: cover; flex-shrink: 0;
+    border: 1px solid #00ff41; object-fit: cover; flex-shrink: 0; cursor: pointer;
   }
   .userInfo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   header button {
@@ -34,6 +34,20 @@
     border: 1px solid #ff2a2a; padding: 4px 10px;
     font-family: inherit; font-size: 11px; cursor: pointer; border-radius: 3px;
   }
+  .tabs {
+    display: flex; background: #050505; border-bottom: 1px solid #00ff4122;
+    flex-shrink: 0;
+  }
+  .tabs button {
+    flex: 1; padding: 9px 0; background: transparent;
+    color: #00ff4188; border: none; font-family: inherit; font-size: 11px;
+    letter-spacing: 1px; cursor: pointer; border-bottom: 2px solid transparent;
+  }
+  .tabs button.active {
+    color: #00ff41; border-bottom-color: #00ff41; text-shadow: 0 0 6px #00ff41;
+  }
+  .panel { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+  .panel.active { display: flex; }
   .searchBar {
     display: flex; gap: 6px; padding: 8px 10px;
     background: #050505; border-bottom: 1px solid #00ff4122; flex-shrink: 0;
@@ -44,22 +58,29 @@
     font-family: inherit; font-size: 13px; border-radius: 3px; outline: none;
   }
   .searchBar input::placeholder { color: #00ff4166; }
-  .searchBar button {
-    background: #003b12; color: #00ff41; border: 1px solid #00ff41;
-    padding: 8px 14px; font-family: inherit; font-size: 12px;
-    cursor: pointer; border-radius: 3px;
-  }
-  #searchResult { background: #050505; max-height: 160px; overflow-y: auto; flex-shrink: 0; }
-  .resultItem {
-    padding: 8px 14px; border-bottom: 1px solid #00ff4111;
-    cursor: pointer; font-size: 13px; color: #00ff41;
+  .listBox { flex: 1; overflow-y: auto; background: #050505; }
+  .listItem {
+    padding: 10px 14px; border-bottom: 1px solid #00ff4111;
     display: flex; align-items: center; gap: 10px;
+    cursor: pointer; font-size: 13px; color: #00ff41;
   }
-  .resultItem img {
-    width: 30px; height: 30px; border-radius: 50%;
-    border: 1px solid #00ff41; object-fit: cover; flex-shrink: 0;
+  .listItem:hover, .listItem:active { background: #00ff4115; }
+  .listItem img {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid #00ff41; object-fit: cover; flex-shrink: 0; cursor: zoom-in;
   }
-  .resultItem:hover, .resultItem:active { background: #00ff4115; }
+  .listItem .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .listItem .actBtn {
+    background: #003b12; color: #00ff41; border: 1px solid #00ff41;
+    font-family: inherit; font-size: 10px; padding: 4px 8px;
+    border-radius: 3px; cursor: pointer; flex-shrink: 0;
+  }
+  .listItem .actBtn.added {
+    background: transparent; color: #00ff4166; border-color: #00ff4133; cursor: default;
+  }
+  .emptyMsg { padding: 14px; color: #00ff4166; font-size: 12px; }
+
+  /* Chat panel */
   #chatTitle {
     padding: 8px 12px; font-size: 11px; color: #00ff4199;
     background: #050505; border-bottom: 1px solid #00ff4122; flex-shrink: 0;
@@ -73,19 +94,18 @@
   .msgRow.other { align-self: flex-start; }
   .msgRow img.avatar {
     width: 26px; height: 26px; border-radius: 50%;
-    border: 1px solid #00ff41; object-fit: cover; flex-shrink: 0;
+    border: 1px solid #00ff41; object-fit: cover; flex-shrink: 0; cursor: zoom-in;
   }
   .msg {
     padding: 7px 10px; border-radius: 3px; font-size: 13px;
     line-height: 1.4; word-wrap: break-word; white-space: pre-wrap;
-    max-width: 100%;
   }
   .other .msg { background: #0d0d0d; border-left: 2px solid #00ff41; color: #00ff41; }
   .me .msg { background: #003b12; border-right: 2px solid #39ff14; color: #b6ffb6; text-align: right; }
   .name { font-size: 10px; opacity: .65; margin-bottom: 2px; letter-spacing: 1px; text-transform: uppercase; }
   .msg img.photoMsg {
     max-width: 200px; max-height: 220px; border-radius: 4px;
-    border: 1px solid #00ff4155; display: block; margin-top: 4px; cursor: pointer;
+    border: 1px solid #00ff4155; display: block; margin-top: 4px; cursor: zoom-in;
   }
   .locBox {
     display: inline-block; margin-top: 4px; padding: 6px 10px;
@@ -113,6 +133,35 @@
     padding: 0 14px; height: 36px; font-family: inherit; font-size: 12px;
     cursor: pointer; border-radius: 3px; flex-shrink: 0;
   }
+  .backBtn {
+    background: transparent; border: 1px solid #00ff4133;
+    color: #00ff41; padding: 4px 8px; font-family: inherit;
+    font-size: 11px; border-radius: 3px; cursor: pointer; margin-right: 6px;
+  }
+
+  /* Lightbox foto */
+  #lightbox {
+    position: fixed; inset: 0; background: rgba(0,0,0,.92);
+    display: none; justify-content: center; align-items: center;
+    flex-direction: column; z-index: 9999; padding: 20px;
+  }
+  #lightbox.show { display: flex; }
+  #lightbox img {
+    max-width: 92vw; max-height: 75vh; border: 2px solid #00ff41;
+    box-shadow: 0 0 24px #00ff4155; border-radius: 6px;
+    background: #000; object-fit: contain;
+  }
+  #lightbox .lbName {
+    margin-top: 14px; color: #00ff41; font-size: 14px;
+    letter-spacing: 1px; text-shadow: 0 0 8px #00ff41;
+  }
+  #lightbox .lbClose {
+    margin-top: 16px; background: transparent;
+    color: #ff2a2a; border: 1px solid #ff2a2a;
+    padding: 8px 20px; font-family: inherit; font-size: 12px;
+    cursor: pointer; border-radius: 3px;
+  }
+
   ::-webkit-scrollbar { width: 5px; }
   ::-webkit-scrollbar-track { background: #000; }
   ::-webkit-scrollbar-thumb { background: #00ff4155; border-radius: 2px; }
@@ -128,36 +177,63 @@
   <button id="logoutBtn">[ LOGOUT ]</button>
 </header>
 
-<div class="searchBar">
-  <input id="searchInput" placeholder="scan username target...">
-  <button id="searchBtn">SCAN</button>
+<div class="tabs">
+  <button id="tabMembers" class="active">ANGGOTA</button>
+  <button id="tabFriends">TEMAN</button>
 </div>
-<div id="searchResult"></div>
 
-<div id="chatTitle">// belum ada sesi terpilih</div>
-<div id="chatBox"></div>
+<div class="panel active" id="panelMembers">
+  <div class="searchBar">
+    <input id="searchInput" placeholder="cari username...">
+  </div>
+  <div class="listBox" id="membersList">
+    <div class="emptyMsg">memuat daftar anggota...</div>
+  </div>
+</div>
 
-<footer>
-  <button class="iconBtn" id="photoBtn" title="Kirim foto">IMG</button>
-  <button class="iconBtn" id="locBtn" title="Bagikan lokasi">LOC</button>
-  <input id="text" placeholder="ketik pesan terenkripsi...">
-  <button id="sendBtn">KIRIM</button>
-</footer>
+<div class="panel" id="panelFriends">
+  <div class="listBox" id="friendsList">
+    <div class="emptyMsg">belum ada teman. tambah dari tab ANGGOTA.</div>
+  </div>
+</div>
 
-<!-- Hidden inputs -->
+<div class="panel" id="panelChat">
+  <div id="chatTitle" style="display:flex;align-items:center;">
+    <button class="backBtn" id="backBtn">&lt; KEMBALI</button>
+    <span id="chatWithName">// sesi</span>
+  </div>
+  <div id="chatBox"></div>
+  <footer>
+    <button class="iconBtn" id="photoBtn" title="Kirim foto">IMG</button>
+    <button class="iconBtn" id="locBtn" title="Bagikan lokasi">LOC</button>
+    <input id="text" placeholder="ketik pesan terenkripsi...">
+    <button id="sendBtn">KIRIM</button>
+  </footer>
+</div>
+
 <input id="chatPhotoInput" type="file" accept="image/*" style="display:none">
+
+<!-- Lightbox -->
+<div id="lightbox">
+  <img id="lbImg" src="" alt="">
+  <div class="lbName" id="lbName"></div>
+  <button class="lbClose" id="lbClose">[ TUTUP ]</button>
+</div>
 
 <script type="module">
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
-import { ref, push, onValue, get, set } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+import { ref, push, onValue, get, set, remove } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
 
 let myUid = null;
 let myUsername = '';
 let myPhoto = '';
 let activeRoom = null;
 let activePartner = '';
+let activePartnerUid = null;
 let unsubscribeChat = null;
+let allMembers = [];
+let myFriends = {};
 
 function makeRoomId(a, b) { return [a, b].sort().join('_'); }
 
@@ -171,7 +247,6 @@ function defaultAvatar(name) {
      </svg>`);
 }
 
-// Kompres gambar untuk dikirim di chat (maks 500px)
 function compressImage(file, maxSize = 500, quality = 0.7) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -193,6 +268,36 @@ function compressImage(file, maxSize = 500, quality = 0.7) {
   });
 }
 
+// ===== LIGHTBOX =====
+const lightbox = document.getElementById('lightbox');
+const lbImg = document.getElementById('lbImg');
+const lbName = document.getElementById('lbName');
+function showLightbox(src, name) {
+  if (!src) return;
+  lbImg.src = src;
+  lbName.textContent = name ? '@' + name : '';
+  lightbox.classList.add('show');
+}
+function hideLightbox() {
+  lightbox.classList.remove('show');
+  lbImg.src = '';
+  lbName.textContent = '';
+}
+document.getElementById('lbClose').onclick = hideLightbox;
+lightbox.onclick = (e) => { if (e.target === lightbox) hideLightbox(); };
+
+// ===== PANEL & TAB =====
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function setTab(tab) {
+  document.getElementById('tabMembers').classList.toggle('active', tab === 'members');
+  document.getElementById('tabFriends').classList.toggle('active', tab === 'friends');
+  showPanel(tab === 'members' ? 'panelMembers' : 'panelFriends');
+}
+
+// ===== INIT =====
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.href = 'index.html'; return; }
   myUid = user.uid;
@@ -204,53 +309,136 @@ onAuthStateChanged(auth, async (user) => {
   if (!myPhoto) { window.location.href = 'profile.html'; return; }
 
   document.getElementById('who').textContent = 'root@' + myUsername + ':~#';
-  document.getElementById('myAvatar').src = myPhoto;
+  const myAvatarEl = document.getElementById('myAvatar');
+  myAvatarEl.src = myPhoto;
+  myAvatarEl.onclick = () => showLightbox(myPhoto, myUsername);
 
   const idxSnap = await get(ref(db, 'usernames/' + myUsername));
   if (!idxSnap.exists()) await set(ref(db, 'usernames/' + myUsername), myUid);
+
+  onValue(ref(db, 'friends/' + myUid), (snapF) => {
+    myFriends = snapF.exists() ? snapF.val() : {};
+    renderFriends();
+    renderMembers(document.getElementById('searchInput').value.trim().toLowerCase());
+  });
+
+  await loadAllMembers();
 });
 
-// Pencarian user
-document.getElementById('searchBtn').onclick = async () => {
-  const q = document.getElementById('searchInput').value.trim().toLowerCase();
-  const box = document.getElementById('searchResult');
-  box.innerHTML = '';
-  if (!q) return;
-
+async function loadAllMembers() {
+  const box = document.getElementById('membersList');
   const snap = await get(ref(db, 'usernames'));
   if (!snap.exists()) {
-    box.innerHTML = '<div style="padding:10px 14px;color:#00ff4166">[!] tidak ada user lain</div>';
+    box.innerHTML = '<div class="emptyMsg">belum ada anggota lain</div>';
+    allMembers = [];
     return;
   }
-  const all = snap.val();
-  const matches = Object.keys(all).filter(n => n.includes(q) && n !== myUsername);
-  if (matches.length === 0) {
-    box.innerHTML = '<div style="padding:10px 14px;color:#00ff4166">[!] target tidak ditemukan</div>';
-    return;
-  }
-  for (const name of matches) {
-    const uid = all[name];
+  const map = snap.val();
+  allMembers = [];
+  for (const [name, uid] of Object.entries(map)) {
+    if (uid === myUid) continue;
     const uSnap = await get(ref(db, 'users/' + uid));
     const photo = uSnap.exists() && uSnap.val().photo ? uSnap.val().photo : defaultAvatar(name);
-    const div = document.createElement('div');
-    div.className = 'resultItem';
-    div.innerHTML = `<img src="${photo}"><span>&gt; @${name}</span>`;
-    div.onclick = () => openRoom(uid, name);
-    box.appendChild(div);
+    allMembers.push({ uid, username: name, photo });
   }
-};
-document.getElementById('searchInput').addEventListener('keypress', (e) => {
-  if (e.key === 'Enter') document.getElementById('searchBtn').click();
+  renderMembers('');
+}
+
+// ===== RENDER ANGGOTA =====
+function renderMembers(filter) {
+  const box = document.getElementById('membersList');
+  if (allMembers.length === 0) {
+    box.innerHTML = '<div class="emptyMsg">belum ada anggota lain</div>';
+    return;
+  }
+  const f = (filter || '').toLowerCase();
+  const list = allMembers.filter(m => m.username.includes(f));
+  box.innerHTML = '';
+  if (list.length === 0) {
+    box.innerHTML = '<div class="emptyMsg">tidak ada yang cocok</div>';
+    return;
+  }
+  list.forEach(m => {
+    const isFriend = !!myFriends[m.uid];
+    const div = document.createElement('div');
+    div.className = 'listItem';
+    div.innerHTML = `
+      <img src="${m.photo}" alt="">
+      <div class="nm">@${m.username}</div>
+      <button class="actBtn ${isFriend ? 'added' : ''}">${isFriend ? 'CHAT' : '+ TEMAN'}</button>
+    `;
+    const imgEl = div.querySelector('img');
+    imgEl.onclick = (e) => { e.stopPropagation(); showLightbox(m.photo, m.username); };
+
+    div.querySelector('.actBtn').onclick = async (e) => {
+      e.stopPropagation();
+      if (isFriend) openRoom(m.uid, m.username);
+      else await addFriend(m);
+    };
+    div.onclick = async () => {
+      if (isFriend) openRoom(m.uid, m.username);
+      else await addFriend(m);
+    };
+    box.appendChild(div);
+  });
+}
+
+async function addFriend(member) {
+  await set(ref(db, 'friends/' + myUid + '/' + member.uid), {
+    username: member.username,
+    photo: member.photo
+  });
+  myFriends[member.uid] = { username: member.username, photo: member.photo };
+  renderFriends();
+  renderMembers(document.getElementById('searchInput').value.trim().toLowerCase());
+}
+
+// ===== RENDER TEMAN =====
+function renderFriends() {
+  const box = document.getElementById('friendsList');
+  const entries = Object.entries(myFriends || {});
+  if (entries.length === 0) {
+    box.innerHTML = '<div class="emptyMsg">belum ada teman. tambah dari tab ANGGOTA.</div>';
+    return;
+  }
+  box.innerHTML = '';
+  entries.forEach(([uid, f]) => {
+    const photo = f.photo || defaultAvatar(f.username);
+    const div = document.createElement('div');
+    div.className = 'listItem';
+    div.innerHTML = `
+      <img src="${photo}" alt="">
+      <div class="nm">@${f.username}</div>
+      <button class="actBtn">CHAT</button>
+    `;
+    const imgEl = div.querySelector('img');
+    imgEl.onclick = (e) => { e.stopPropagation(); showLightbox(photo, f.username); };
+
+    div.querySelector('.actBtn').onclick = (e) => {
+      e.stopPropagation();
+      openRoom(uid, f.username);
+    };
+    div.onclick = () => openRoom(uid, f.username);
+    box.appendChild(div);
+  });
+}
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  renderMembers(e.target.value.trim().toLowerCase());
 });
 
+// ===== BUKA ROOM =====
 function openRoom(partnerUid, partnerName) {
   if (unsubscribeChat) unsubscribeChat();
   activePartner = partnerName;
+  activePartnerUid = partnerUid;
   activeRoom = makeRoomId(myUid, partnerUid);
 
-  document.getElementById('chatTitle').textContent = '// sesi terenkripsi dengan @' + partnerName;
-  document.getElementById('searchResult').innerHTML = '';
+  document.getElementById('chatWithName').textContent = '// sesi dengan @' + partnerName;
   document.getElementById('chatBox').innerHTML = '';
+  showPanel('panelChat');
+  document.getElementById('tabMembers').classList.remove('active');
+  document.getElementById('tabFriends').classList.remove('active');
 
   set(ref(db, `userChats/${myUid}/${activeRoom}`), partnerName);
   set(ref(db, `userChats/${partnerUid}/${activeRoom}`), myUsername);
@@ -281,22 +469,34 @@ function openRoom(partnerUid, partnerName) {
           <div class="name">${m.fromName}</div>
           ${content}
         </div>`;
+      // Klik avatar → lihat foto profil pengirim
+      row.querySelector('img.avatar').onclick = () =>
+        showLightbox(avatarSrc, m.fromName);
+
+      // Klik foto di dalam pesan → lihat full
+      const photoMsg = row.querySelector('img.photoMsg');
+      if (photoMsg) {
+        photoMsg.onclick = () => showLightbox(m.photo, m.fromName);
+      }
       box.appendChild(row);
     });
     box.scrollTop = box.scrollHeight;
   });
 }
 
-// Kirim teks
+document.getElementById('backBtn').onclick = () => {
+  if (unsubscribeChat) { unsubscribeChat(); unsubscribeChat = null; }
+  activeRoom = null; activePartner = null; activePartnerUid = null;
+  setTab('friends');
+};
+
+// ===== KIRIM TEKS =====
 async function sendText() {
   const text = document.getElementById('text').value.trim();
   if (!text || !activeRoom) return;
   await push(ref(db, 'chats/' + activeRoom), {
-    type: 'text',
-    text,
-    fromUid: myUid,
-    fromName: myUsername,
-    fromPhoto: myPhoto,
+    type: 'text', text,
+    fromUid: myUid, fromName: myUsername, fromPhoto: myPhoto,
     timestamp: Date.now()
   });
   document.getElementById('text').value = '';
@@ -306,10 +506,10 @@ document.getElementById('text').addEventListener('keypress', (e) => {
   if (e.key === 'Enter') sendText();
 });
 
-// Kirim foto di chat
+// ===== KIRIM FOTO =====
 const chatPhotoInput = document.getElementById('chatPhotoInput');
 document.getElementById('photoBtn').onclick = () => {
-  if (!activeRoom) { alert('Pilih lawan bicara dulu'); return; }
+  if (!activeRoom) { alert('Buka chat dulu'); return; }
   chatPhotoInput.click();
 };
 chatPhotoInput.addEventListener('change', async () => {
@@ -319,36 +519,33 @@ chatPhotoInput.addEventListener('change', async () => {
   try {
     const dataUrl = await compressImage(file, 500, 0.7);
     await push(ref(db, 'chats/' + activeRoom), {
-      type: 'photo',
-      photo: dataUrl,
-      fromUid: myUid,
-      fromName: myUsername,
-      fromPhoto: myPhoto,
+      type: 'photo', photo: dataUrl,
+      fromUid: myUid, fromName: myUsername, fromPhoto: myPhoto,
       timestamp: Date.now()
     });
   } catch { alert('Gagal memproses gambar'); }
   chatPhotoInput.value = '';
 });
 
-// Bagikan lokasi
+// ===== LOKASI =====
 document.getElementById('locBtn').onclick = () => {
-  if (!activeRoom) { alert('Pilih lawan bicara dulu'); return; }
+  if (!activeRoom) { alert('Buka chat dulu'); return; }
   if (!navigator.geolocation) { alert('Browser tidak mendukung lokasi'); return; }
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const { latitude, longitude } = pos.coords;
     await push(ref(db, 'chats/' + activeRoom), {
-      type: 'location',
-      lat: latitude,
-      lng: longitude,
-      fromUid: myUid,
-      fromName: myUsername,
-      fromPhoto: myPhoto,
+      type: 'location', lat: latitude, lng: longitude,
+      fromUid: myUid, fromName: myUsername, fromPhoto: myPhoto,
       timestamp: Date.now()
     });
   }, (err) => {
-    alert('Gagal ambil lokasi: ' + err.message + '\nPastikan izin lokasi diberikan dan koneksi GPS aktif.');
+    alert('Gagal ambil lokasi: ' + err.message);
   }, { enableHighAccuracy: true, timeout: 10000 });
 };
+
+// ===== TAB =====
+document.getElementById('tabMembers').onclick = () => setTab('members');
+document.getElementById('tabFriends').onclick = () => setTab('friends');
 
 document.getElementById('logoutBtn').onclick = () => signOut(auth);
 </script>
