@@ -84,6 +84,13 @@
 
   .panel { display: none; flex-direction: column; flex: 1; overflow: hidden; }
   .panel.active { display: flex; }
+
+  .sectionTitle {
+    padding: 8px 12px; font-size: 11px; letter-spacing: 1px;
+    color: #00ff4188; background: #050505;
+    border-bottom: 1px solid #00ff4122; flex-shrink: 0;
+  }
+
   .searchBar {
     display: flex; gap: 6px; padding: 8px 10px;
     background: #050505; border-bottom: 1px solid #00ff4122; flex-shrink: 0;
@@ -94,18 +101,40 @@
     font-family: inherit; font-size: 13px; border-radius: 3px; outline: none;
   }
   .searchBar input::placeholder { color: #00ff4166; }
-  .listBox { flex: 1; overflow-y: auto; background: #050505; }
-  .listItem {
-    padding: 10px 14px; border-bottom: 1px solid #00ff4111;
+
+  .listBox { flex: 1; overflow-y: auto; background: #050505; padding: 6px 0; }
+
+  .memberCard {
+    margin: 0 10px 8px; padding: 10px 12px;
+    background: #0a0a0a;
+    border: 1px solid #00ff4122;
+    border-radius: 4px;
     display: flex; align-items: center; gap: 10px;
     cursor: pointer; font-size: 13px; color: #00ff41;
+    transition: all .15s;
   }
-  .listItem:hover, .listItem:active { background: #00ff4115; }
-  .listItem img {
-    width: 34px; height: 34px; border-radius: 50%;
+  .memberCard:hover, .memberCard:active {
+    background: #00ff4112;
+    border-color: #00ff41;
+    box-shadow: 0 0 8px #00ff4133;
+  }
+  .memberCard img {
+    width: 40px; height: 40px; border-radius: 50%;
     border: 1px solid #00ff41; object-fit: cover; flex-shrink: 0; cursor: zoom-in;
   }
-  .listItem .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .memberCard .info { flex: 1; overflow: hidden; }
+  .memberCard .name {
+    font-size: 13px; font-weight: bold; letter-spacing: 1px;
+    text-shadow: 0 0 5px #00ff4155;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .memberCard .status {
+    font-size: 10px; color: #00ff4188; margin-top: 2px;
+  }
+  .memberCard .go {
+    font-size: 11px; color: #00ff4166; flex-shrink: 0;
+  }
+
   .emptyMsg { padding: 14px; color: #00ff4166; font-size: 12px; }
 
   #chatTitle {
@@ -126,8 +155,7 @@
   .msg {
     padding: 7px 10px; border-radius: 3px; font-size: 13px;
     line-height: 1.4; word-wrap: break-word; white-space: pre-wrap;
-    display: inline-block;
-    width: fit-content;
+    display: inline-block; width: fit-content;
     max-width: calc(85vw - 40px);
   }
   .other .msg { background: #0d0d0d; border-left: 2px solid #00ff41; color: #00ff41; text-align: left; }
@@ -213,8 +241,9 @@
   </div>
 </header>
 
-<!-- Hanya ANGGOTA, tab TEMAN dihapus -->
+<!-- PANEL ANGGOTA (satu-satunya daftar) -->
 <div class="panel active" id="panelMembers">
+  <div class="sectionTitle">// DAFTAR SELURUH ANGGOTA</div>
   <div class="searchBar">
     <input id="searchInput" placeholder="cari username...">
   </div>
@@ -223,6 +252,7 @@
   </div>
 </div>
 
+<!-- PANEL CHAT -->
 <div class="panel" id="panelChat">
   <div id="chatTitle" style="display:flex;align-items:center;">
     <span id="chatWithName">// sesi</span>
@@ -247,7 +277,7 @@
 <script type="module">
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
-import { ref, push, onValue, get, set, remove, update } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+import { ref, push, onValue, get, set, remove } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
 
 let myUid = null;
 let myUsername = '';
@@ -257,9 +287,10 @@ let activePartner = '';
 let activePartnerUid = null;
 let unsubscribeChat = null;
 let allMembers = [];
-let memberPhotoCache = {};   // uid -> photo
+let memberPhotoCache = {};
 let allChatsListeners = [];
 let notifications = [];
+let myUserChats = {};
 
 function makeRoomId(a, b) { return [a, b].sort().join('_'); }
 
@@ -393,7 +424,13 @@ onAuthStateChanged(auth, async (user) => {
   if (!idxSnap.exists()) await set(ref(db, 'usernames/' + myUsername), myUid);
 
   await loadAllMembers();
-  await initAllRoomsListeners();   // dengarkan semua room yang ada
+
+  // Dengarkan daftar room yang melibatkan saya (dari userChats/<uid>)
+  onValue(ref(db, 'userChats/' + myUid), (snapRooms) => {
+    myUserChats = snapRooms.exists() ? snapRooms.val() : {};
+    initRoomListeners();
+  });
+
   localStorage.setItem('lastSeen_' + myUid, Date.now());
 });
 
@@ -421,79 +458,65 @@ async function loadAllMembers() {
   renderMembers('');
 }
 
-// ===== DENGARKAN SEMUA ROOM =====
-// Supaya pesan masuk realtime meskipun room belum pernah dibuka,
-// kita dengarkan seluruh node "chats" dan filter room yang mengandung myUid.
-async function initAllRoomsListeners() {
-  // Dengarkan semua chats yang pernah ada
-  const chatsRef = ref(db, 'chats');
-  const unsub = onValue(chatsRef, (snap) => {
-    const allChats = snap.val() || {};
-    Object.keys(allChats).forEach(roomId => {
-      if (!roomId.includes(myUid)) return;
+// ===== DENGARKAN ROOM YANG ADA DI userChats =====
+function initRoomListeners() {
+  const activeRoomIds = new Set();
 
-      // Cek apakah sudah ada listener untuk room ini
-      if (allChatsListeners.some(l => l.roomId === roomId)) return;
+  for (const [roomId, partnerName] of Object.entries(myUserChats || {})) {
+    if (!roomId.includes(myUid)) continue;
+    if (allChatsListeners.some(l => l.roomId === roomId)) {
+      activeRoomIds.add(roomId);
+      continue;
+    }
+    const parts = roomId.split('_');
+    const partnerUid = parts.find(p => p !== myUid);
+    if (!partnerUid) continue;
 
-      const parts = roomId.split('_');
-      const partnerUid = parts.find(p => p !== myUid);
-      if (!partnerUid) return;
+    const roomRef = ref(db, 'chats/' + roomId);
+    const unsub = onValue(roomRef, (snapRoom) => {
+      const data = snapRoom.val() || {};
+      const msgs = Object.values(data).sort((a, b) => a.timestamp - b.timestamp);
+      if (msgs.length === 0) return;
 
-      // Cari nama partner dari roomId
-      const partnerName = allChats[roomId] &&
-        Object.values(allChats[roomId]).find(m => m.fromUid === partnerUid)?.fromName || 'user';
+      const lastSeenLocal = Number(localStorage.getItem('lastSeen_' + myUid + '_' + roomId) || 0);
+      const incoming = msgs.filter(m =>
+        m.fromUid !== myUid &&
+        m.timestamp > lastSeenLocal &&
+        (!activeRoom || activeRoom !== roomId)
+      );
+      if (incoming.length > 0) {
+        const lastMsg = incoming[incoming.length - 1];
+        let preview = '';
+        if (lastMsg.type === 'photo') preview = '[ foto ]';
+        else if (lastMsg.type === 'location') preview = '[ lokasi ]';
+        else preview = lastMsg.text || '';
+        addNotification({
+          roomId,
+          partnerUid,
+          fromName: lastMsg.fromName,
+          photo: lastMsg.fromPhoto,
+          preview
+        });
+      }
 
-      // Pasang listener tersendiri untuk room ini
-      const roomRef = ref(db, 'chats/' + roomId);
-      const roomUnsub = onValue(roomRef, (snapRoom) => {
-        const data = snapRoom.val() || {};
-        const msgs = Object.values(data).sort((a, b) => a.timestamp - b.timestamp);
-        if (msgs.length === 0) return;
-
-        const lastSeenLocal = Number(localStorage.getItem('lastSeen_' + myUid + '_' + roomId) || 0);
-        const incoming = msgs.filter(m =>
-          m.fromUid !== myUid &&
-          m.timestamp > lastSeenLocal &&
-          (!activeRoom || activeRoom !== roomId)
-        );
-        if (incoming.length > 0) {
-          const lastMsg = incoming[incoming.length - 1];
-          let preview = '';
-          if (lastMsg.type === 'photo') preview = '[ foto ]';
-          else if (lastMsg.type === 'location') preview = '[ lokasi ]';
-          else preview = lastMsg.text || '';
-          addNotification({
-            roomId,
-            partnerUid,
-            fromName: lastMsg.fromName,
-            photo: lastMsg.fromPhoto,
-            preview
-          });
-        }
-
-        // Jika room ini sedang aktif, render ulang chat
-        if (activeRoom === roomId) renderChat(msgs);
-      });
-
-      allChatsListeners.push({ roomId, partnerUid, partnerName, unsubscribe: roomUnsub });
+      if (activeRoom === roomId) renderChat(msgs);
     });
+
+    allChatsListeners.push({ roomId, partnerUid, partnerName, unsubscribe: unsub });
+    activeRoomIds.add(roomId);
+  }
+
+  // Hapus listener untuk room yang sudah tidak ada di userChats
+  allChatsListeners = allChatsListeners.filter(l => {
+    if (activeRoomIds.has(l.roomId)) return true;
+    try { l.unsubscribe(); } catch(e){}
+    return false;
   });
-  allChatsListeners.push({ roomId: '__ALL__', unsubscribe: unsub });
 }
 
 function renderChat(msgs) {
   const box = document.getElementById('chatBox');
   box.innerHTML = '';
-
-  // Ambil foto yang mungkin belum ada
-  msgs.forEach(async (m) => {
-    if (!memberPhotoCache[m.fromUid]) {
-      const snap = await get(ref(db, 'users/' + m.fromUid));
-      memberPhotoCache[m.fromUid] = snap.exists() && snap.val().photo
-        ? snap.val().photo : defaultAvatar(m.fromName);
-    }
-  });
-
   msgs.forEach(m => {
     const row = document.createElement('div');
     row.className = 'msgRow ' + (m.fromUid === myUid ? 'me' : 'other');
@@ -539,10 +562,14 @@ function renderMembers(filter) {
   }
   list.forEach(m => {
     const div = document.createElement('div');
-    div.className = 'listItem';
+    div.className = 'memberCard';
     div.innerHTML = `
       <img src="${m.photo}" alt="">
-      <div class="nm">@${m.username}</div>
+      <div class="info">
+        <div class="name">@${m.username}</div>
+        <div class="status">klik untuk mulai obrolan</div>
+      </div>
+      <div class="go">&gt; CHAT</div>
     `;
     div.querySelector('img').onclick = (e) => { e.stopPropagation(); showLightbox(m.photo, m.username); };
     div.onclick = () => openRoom(m.uid, m.username);
@@ -566,25 +593,27 @@ function openRoom(partnerUid, partnerName) {
   showPanel('panelChat');
 
   clearNotifForRoom(activeRoom);
-
   localStorage.setItem('lastSeen_' + myUid + '_' + activeRoom, String(Date.now()));
 
-  // Simpan room supaya partner juga bisa melihat
+  // Simpan room agar partner juga bisa melihat dan listener aktif di kedua sisi
   set(ref(db, `userChats/${myUid}/${activeRoom}`), partnerName);
   set(ref(db, `userChats/${partnerUid}/${activeRoom}`), myUsername);
 
-  // Dengarkan room ini via onValue khusus (realtime)
+  // Dengarkan room
   const chatRef = ref(db, 'chats/' + activeRoom);
   unsubscribeChat = onValue(chatRef, (snapshot) => {
     const data = snapshot.val() || {};
     const msgs = Object.values(data).sort((a, b) => a.timestamp - b.timestamp);
     renderChat(msgs);
-
-    // tandai dibaca
     if (activeRoom === makeRoomId(myUid, partnerUid)) {
       localStorage.setItem('lastSeen_' + myUid + '_' + activeRoom, String(Date.now()));
     }
   });
+
+  // Pastikan listener juga terpasang untuk notifikasi jika room baru
+  if (!allChatsListeners.some(l => l.roomId === activeRoom)) {
+    initRoomListeners();
+  }
 }
 
 function goBackFromChat() {
