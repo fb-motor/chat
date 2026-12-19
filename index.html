@@ -2,23 +2,21 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<title>Login - RoraxBali Chat</title>
+<title>Masuk - RoraxBali Chat</title>
 <style>
-  body { font-family: sans-serif; display:flex; justify-content:center; align-items:center; height:100vh; margin:0; background:#f0f2f5; }
+  body { font-family:sans-serif; display:flex; justify-content:center; align-items:center; height:100vh; margin:0; background:#f0f2f5; }
   .box { background:#fff; padding:30px; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.1); width:320px; }
   input { width:100%; padding:10px; margin:8px 0; box-sizing:border-box; border:1px solid #ccc; border-radius:6px; }
   button { width:100%; padding:10px; margin-top:10px; border:none; border-radius:6px; background:#1877f2; color:#fff; font-weight:bold; cursor:pointer; }
-  button.secondary { background:#42b72a; }
   .msg { color:red; font-size:13px; margin-top:8px; min-height:18px; }
 </style>
 </head>
 <body>
 <div class="box">
   <h2>Masuk</h2>
-  <input id="email" type="email" placeholder="Email">
+  <input id="username" placeholder="Username">
   <input id="password" type="password" placeholder="Password">
-  <button id="loginBtn">Login</button>
-  <button id="signupBtn" class="secondary">Daftar Baru</button>
+  <button id="enterBtn">Masuk</button>
   <div class="msg" id="msg"></div>
 </div>
 
@@ -33,42 +31,53 @@ import { ref, set, get } from "https://www.gstatic.com/firebasejs/10.7.0/firebas
 
 const msg = document.getElementById('msg');
 
-// Jika sudah login, langsung ke chat
+// Jika sesi masih aktif → langsung ke chat (tidak perlu ketik ulang)
 onAuthStateChanged(auth, (user) => {
   if (user) window.location.href = 'chat.html';
 });
 
-document.getElementById('loginBtn').onclick = async () => {
-  const email = document.getElementById('email').value.trim();
+// Isi username terakhir yang diingat browser
+const savedUser = localStorage.getItem('savedUsername');
+if (savedUser) document.getElementById('username').value = savedUser;
+
+document.getElementById('enterBtn').onclick = async () => {
+  const username = document.getElementById('username').value.trim().toLowerCase();
   const password = document.getElementById('password').value;
-  if (!email || !password) { msg.textContent = 'Isi email & password'; return; }
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (e) {
-    msg.textContent = 'Gagal login: ' + e.message;
+
+  if (!username || !password) { msg.textContent = 'Isi username & password'; return; }
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    msg.textContent = 'Username 3-20 karakter, hanya huruf kecil/angka/_';
+    return;
   }
-};
 
-document.getElementById('signupBtn').onclick = async () => {
-  const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
-  if (!email || !password) { msg.textContent = 'Isi email & password'; return; }
+  // Ubah username jadi format email internal Firebase
+  const email = username + '@roraxbali.app';
+
   try {
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-    const uid = cred.user.uid;
-
-    // Simpan username (diambil dari bagian depan email) ke database
-    const username = email.split('@')[0];
-    await set(ref(db, 'users/' + uid), {
-      username: username,
-      email: email,
-      createdAt: Date.now()
-    });
-
-    msg.style.color = 'green';
-    msg.textContent = 'Registrasi berhasil, silakan login';
+    // 1) Coba login dulu
+    await signInWithEmailAndPassword(auth, email, password);
+    localStorage.setItem('savedUsername', username);
   } catch (e) {
-    msg.textContent = 'Gagal daftar: ' + e.message;
+    // 2) Kalau akun belum ada → otomatis daftar di belakang layar
+    if (e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found') {
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await set(ref(db, 'users/' + cred.user.uid), {
+          username: username,
+          createdAt: Date.now()
+        });
+        localStorage.setItem('savedUsername', username);
+      } catch (e2) {
+        // Kalau ternyata akun sudah ada tapi password salah
+        if (e2.code === 'auth/email-already-in-use') {
+          msg.textContent = 'Password salah untuk username ini';
+        } else {
+          msg.textContent = 'Gagal: ' + e2.message;
+        }
+      }
+    } else {
+      msg.textContent = 'Gagal login: ' + e.message;
+    }
   }
 };
 </script>
