@@ -20,21 +20,29 @@
   }
   header {
     background: #0a0a0a; border-bottom: 1px solid #00ff4133;
-    padding: 8px 12px; display: flex; justify-content: space-between;
+    padding: 8px 10px; display: flex; justify-content: space-between;
     align-items: center; font-size: 12px; flex-shrink: 0;
-    position: relative;
+    position: relative; gap: 6px;
   }
+  .headerLeft { display: flex; align-items: center; gap: 6px; overflow: hidden; flex: 1; }
+  .backHeaderBtn {
+    background: transparent; border: 1px solid #00ff4166;
+    color: #00ff41; padding: 4px 8px; font-family: inherit;
+    font-size: 12px; cursor: pointer; border-radius: 3px; flex-shrink: 0;
+    display: none;
+  }
+  .backHeaderBtn.show { display: inline-block; }
   .userInfo { display: flex; align-items: center; gap: 8px; overflow: hidden; }
   .userInfo img {
     width: 28px; height: 28px; border-radius: 50%;
     border: 1px solid #00ff41; object-fit: cover; flex-shrink: 0; cursor: pointer;
   }
   .userInfo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .headerRight { display: flex; align-items: center; gap: 8px; position: relative; }
+  .headerRight { display: flex; align-items: center; gap: 6px; position: relative; }
   .bellBtn {
     background: transparent; border: 1px solid #00ff4166;
-    color: #00ff41; width: 34px; height: 30px; border-radius: 3px;
-    font-size: 15px; cursor: pointer; position: relative;
+    color: #00ff41; width: 32px; height: 30px; border-radius: 3px;
+    font-size: 14px; cursor: pointer; position: relative;
   }
   .bellBtn .badge {
     position: absolute; top: -6px; right: -6px;
@@ -44,14 +52,18 @@
     display: none; font-weight: bold;
   }
   .bellBtn .badge.show { display: block; }
-  header .logoutBtn {
+  .dangerBtn {
     background: transparent; color: #ff2a2a;
-    border: 1px solid #ff2a2a; padding: 4px 10px;
-    font-family: inherit; font-size: 11px; cursor: pointer; border-radius: 3px;
+    border: 1px solid #ff2a2a; padding: 5px 7px;
+    font-family: inherit; font-size: 10px; cursor: pointer; border-radius: 3px;
   }
-  /* Panel notifikasi */
+  .logoutBtn {
+    background: transparent; color: #00ff41;
+    border: 1px solid #00ff4166; padding: 5px 8px;
+    font-family: inherit; font-size: 10px; cursor: pointer; border-radius: 3px;
+  }
   #notifPanel {
-    position: absolute; top: 100%; right: 8px;
+    position: absolute; top: 100%; right: 0; margin-top: 6px;
     background: #050505; border: 1px solid #00ff4166;
     box-shadow: 0 0 16px #00ff4133; border-radius: 4px;
     width: 240px; max-height: 260px; overflow-y: auto;
@@ -68,7 +80,6 @@
     border: 1px solid #00ff41; object-fit: cover;
   }
   .notifItem .txt { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .notifItem .txt b { color: #00ff41; text-shadow: 0 0 5px #00ff41; }
   .notifEmpty { padding: 12px; font-size: 11px; color: #00ff4166; }
 
   .tabs {
@@ -161,11 +172,6 @@
     padding: 0 14px; height: 36px; font-family: inherit; font-size: 12px;
     cursor: pointer; border-radius: 3px; flex-shrink: 0;
   }
-  .backBtn {
-    background: transparent; border: 1px solid #00ff4133;
-    color: #00ff41; padding: 4px 8px; font-family: inherit;
-    font-size: 11px; border-radius: 3px; cursor: pointer; margin-right: 6px;
-  }
 
   #lightbox {
     position: fixed; inset: 0; background: rgba(0,0,0,.92);
@@ -196,15 +202,19 @@
 <body>
 
 <header>
-  <div class="userInfo">
-    <img id="myAvatar" src="" alt="">
-    <span id="who">root@...</span>
+  <div class="headerLeft">
+    <button class="backHeaderBtn" id="backHeaderBtn">‹ KEMBALI</button>
+    <div class="userInfo">
+      <img id="myAvatar" src="" alt="">
+      <span id="who">root@...</span>
+    </div>
   </div>
   <div class="headerRight">
     <button class="bellBtn" id="bellBtn" title="Pemberitahuan">
       🔔<span class="badge" id="bellBadge">0</span>
     </button>
-    <button class="logoutBtn" id="logoutBtn">[ LOGOUT ]</button>
+    <button class="dangerBtn" id="deleteAccBtn" title="Hapus akun">DEL</button>
+    <button class="logoutBtn" id="logoutBtn">OUT</button>
 
     <div id="notifPanel">
       <div class="notifEmpty">memuat...</div>
@@ -212,7 +222,7 @@
   </div>
 </header>
 
-<div class="tabs">
+<div class="tabs" id="tabsBar">
   <button id="tabMembers" class="active">ANGGOTA</button>
   <button id="tabFriends">TEMAN</button>
 </div>
@@ -234,7 +244,6 @@
 
 <div class="panel" id="panelChat">
   <div id="chatTitle" style="display:flex;align-items:center;">
-    <button class="backBtn" id="backBtn">&lt; KEMBALI</button>
     <span id="chatWithName">// sesi</span>
   </div>
   <div id="chatBox"></div>
@@ -256,8 +265,8 @@
 
 <script type="module">
 import { auth, db } from './firebase-config.js';
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
-import { ref, push, onValue, get, set, remove } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+import { onAuthStateChanged, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+import { ref, push, onValue, get, set, remove, update } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
 
 let myUid = null;
 let myUsername = '';
@@ -268,9 +277,9 @@ let activePartnerUid = null;
 let unsubscribeChat = null;
 let allMembers = [];
 let myFriends = {};
-let lastSeenMap = {};      // roomId -> timestamp terakhir dibaca
-let allChatsListeners = []; // { roomId, partnerUid, partnerName, unsubscribe }
-let notifications = [];     // daftar pesan masuk baru
+let lastSeenMap = {};
+let allChatsListeners = [];
+let notifications = [];
 
 function makeRoomId(a, b) { return [a, b].sort().join('_'); }
 
@@ -324,9 +333,12 @@ document.getElementById('lbClose').onclick = hideLightbox;
 lightbox.onclick = (e) => { if (e.target === lightbox) hideLightbox(); };
 
 // ===== PANEL & TAB =====
+const backHeaderBtn = document.getElementById('backHeaderBtn');
 function showPanel(id) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  // tombol back header hanya muncul di panel chat
+  backHeaderBtn.classList.toggle('show', id === 'panelChat');
 }
 function setTab(tab) {
   document.getElementById('tabMembers').classList.toggle('active', tab === 'members');
@@ -339,7 +351,8 @@ const bellBtn = document.getElementById('bellBtn');
 const bellBadge = document.getElementById('bellBadge');
 const notifPanel = document.getElementById('notifPanel');
 
-bellBtn.onclick = () => {
+bellBtn.onclick = (e) => {
+  e.stopPropagation();
   notifPanel.classList.toggle('show');
   renderNotifPanel();
 };
@@ -369,21 +382,17 @@ function renderNotifPanel() {
     notifPanel.appendChild(div);
   });
 }
-
 function updateBadge() {
   const count = notifications.length;
   bellBadge.textContent = count;
   bellBadge.classList.toggle('show', count > 0);
 }
-
 function addNotification(n) {
-  // Hilangkan notif lama dari pengirim yang sama
-  notifications = notifications.filter(x => !(x.roomId === n.roomId));
+  notifications = notifications.filter(x => x.roomId !== n.roomId);
   notifications.push(n);
   updateBadge();
   renderNotifPanel();
 }
-
 function clearNotifForRoom(roomId) {
   notifications = notifications.filter(x => x.roomId !== roomId);
   updateBadge();
@@ -409,20 +418,14 @@ onAuthStateChanged(auth, async (user) => {
   const idxSnap = await get(ref(db, 'usernames/' + myUsername));
   if (!idxSnap.exists()) await set(ref(db, 'usernames/' + myUsername), myUid);
 
-  // Muat daftar teman realtime
   onValue(ref(db, 'friends/' + myUid), (snapF) => {
     myFriends = snapF.exists() ? snapF.val() : {};
     renderFriends();
     renderMembers(document.getElementById('searchInput').value.trim().toLowerCase());
   });
 
-  // Muat semua anggota
   await loadAllMembers();
-
-  // Dengarkan semua percakapan yang pernah ada untuk notifikasi
   await initChatListeners();
-
-  // Tandai semua sudah dibaca saat halaman dibuka
   localStorage.setItem('lastSeen_' + myUid, Date.now());
 });
 
@@ -445,7 +448,7 @@ async function loadAllMembers() {
   renderMembers('');
 }
 
-// ===== RENDER ANGGOTA (langsung chat saat diklik) =====
+// ===== RENDER ANGGOTA =====
 function renderMembers(filter) {
   const box = document.getElementById('membersList');
   if (allMembers.length === 0) {
@@ -466,9 +469,7 @@ function renderMembers(filter) {
       <img src="${m.photo}" alt="">
       <div class="nm">@${m.username}</div>
     `;
-    const imgEl = div.querySelector('img');
-    imgEl.onclick = (e) => { e.stopPropagation(); showLightbox(m.photo, m.username); };
-    // Klik baris → langsung buka chat
+    div.querySelector('img').onclick = (e) => { e.stopPropagation(); showLightbox(m.photo, m.username); };
     div.onclick = () => {
       addFriendSilent(m);
       openRoom(m.uid, m.username);
@@ -477,7 +478,6 @@ function renderMembers(filter) {
   });
 }
 
-// Menambahkan ke daftar teman secara diam-diam (agar muncul di tab TEMAN)
 async function addFriendSilent(member) {
   if (myFriends[member.uid]) return;
   await set(ref(db, 'friends/' + myUid + '/' + member.uid), {
@@ -488,7 +488,6 @@ async function addFriendSilent(member) {
   renderFriends();
 }
 
-// ===== RENDER TEMAN =====
 function renderFriends() {
   const box = document.getElementById('friendsList');
   const entries = Object.entries(myFriends || {});
@@ -505,8 +504,7 @@ function renderFriends() {
       <img src="${photo}" alt="">
       <div class="nm">@${f.username}</div>
     `;
-    const imgEl = div.querySelector('img');
-    imgEl.onclick = (e) => { e.stopPropagation(); showLightbox(photo, f.username); };
+    div.querySelector('img').onclick = (e) => { e.stopPropagation(); showLightbox(photo, f.username); };
     div.onclick = () => openRoom(uid, f.username);
     box.appendChild(div);
   });
@@ -529,10 +527,8 @@ function openRoom(partnerUid, partnerName) {
   document.getElementById('tabMembers').classList.remove('active');
   document.getElementById('tabFriends').classList.remove('active');
 
-  // bersihkan notifikasi room ini
   clearNotifForRoom(activeRoom);
 
-  // simpan lastSeen untuk room ini
   lastSeenMap[activeRoom] = Date.now();
   localStorage.setItem('lastSeen_' + myUid + '_' + activeRoom, String(Date.now()));
 
@@ -565,15 +561,13 @@ function openRoom(partnerUid, partnerName) {
           <div class="name">${m.fromName}</div>
           ${content}
         </div>`;
-      row.querySelector('img.avatar').onclick = () =>
-        showLightbox(avatarSrc, m.fromName);
+      row.querySelector('img.avatar').onclick = () => showLightbox(avatarSrc, m.fromName);
       const photoMsg = row.querySelector('img.photoMsg');
       if (photoMsg) photoMsg.onclick = () => showLightbox(m.photo, m.fromName);
       box.appendChild(row);
     });
     box.scrollTop = box.scrollHeight;
 
-    // tandai semua sudah dibaca saat room dibuka
     if (activeRoom === makeRoomId(myUid, partnerUid)) {
       lastSeenMap[activeRoom] = Date.now();
       localStorage.setItem('lastSeen_' + myUid + '_' + activeRoom, String(Date.now()));
@@ -581,33 +575,29 @@ function openRoom(partnerUid, partnerName) {
   });
 }
 
-document.getElementById('backBtn').onclick = () => {
+function goBackFromChat() {
   if (unsubscribeChat) { unsubscribeChat(); unsubscribeChat = null; }
   activeRoom = null; activePartner = null; activePartnerUid = null;
   setTab('friends');
-};
+}
+backHeaderBtn.onclick = goBackFromChat;
 
-// ===== LISTENER SEMUA CHAT (untuk notifikasi) =====
+// ===== LISTENER SEMUA CHAT =====
 async function initChatListeners() {
-  // Ambil daftar chat dari userChats saya
   const snap = await get(ref(db, 'userChats/' + myUid));
   if (!snap.exists()) return;
   const map = snap.val();
-  // map: { roomId: partnerName }
   for (const [roomId, partnerName] of Object.entries(map)) {
-    // Cari partnerUid dari roomId: uidA_uidB, pilih yang bukan myUid
     const parts = roomId.split('_');
     const partnerUid = parts.find(p => p !== myUid);
     if (!partnerUid) continue;
 
     const chatRef = ref(db, 'chats/' + roomId);
-    let lastCount = 0;
     const unsub = onValue(chatRef, (snapChat) => {
       const data = snapChat.val() || {};
       const msgs = Object.values(data).sort((a, b) => a.timestamp - b.timestamp);
       if (msgs.length === 0) return;
 
-      // Hitung pesan dari lawan yang lebih baru dari lastSeen room ini
       const lastSeenLocal = Number(localStorage.getItem('lastSeen_' + myUid + '_' + roomId) || 0);
       const incoming = msgs.filter(m =>
         m.fromUid !== myUid &&
@@ -688,10 +678,68 @@ document.getElementById('locBtn').onclick = () => {
   }, { enableHighAccuracy: true, timeout: 10000 });
 };
 
-// ===== TAB =====
+// ===== HAPUS AKUN =====
+document.getElementById('deleteAccBtn').onclick = async () => {
+  if (!myUid) return;
+  const konfirmasi = confirm(
+    'HAPUS AKUN?\n\n' +
+    'Semua data (profil, teman, riwayat chat) akan dihapus permanen.\n' +
+    'Tindakan ini TIDAK BISA DIBATALKAN.\n\n' +
+    'Lanjutkan?'
+  );
+  if (!konfirmasi) return;
+
+  const konfirmasi2 = confirm('Konfirmasi terakhir: yakin hapus akun @' + myUsername + '?');
+  if (!konfirmasi2) return;
+
+  try {
+    // 1) Hentikan semua listener
+    if (unsubscribeChat) unsubscribeChat();
+    allChatsListeners.forEach(l => { try { l.unsubscribe(); } catch(e){} });
+
+    // 2) Hapus indeks username
+    await remove(ref(db, 'usernames/' + myUsername));
+
+    // 3) Hapus daftar teman sendiri
+    await remove(ref(db, 'friends/' + myUid));
+
+    // 4) Hapus daftar chat (userChats) sendiri
+    await remove(ref(db, 'userChats/' + myUid));
+
+    // 5) Hapus data user (profil termasuk foto base64)
+    await remove(ref(db, 'users/' + myUid));
+
+    // 6) Hapus akun dari Firebase Authentication
+    // Catatan: deleteUser() bisa gagal kalau login sudah lama.
+    // Sebaiknya user login ulang dulu untuk refresh credential.
+    try {
+      await deleteUser(auth.currentUser);
+    } catch (err) {
+      if (err.code === 'auth/requires-recent-login') {
+        alert(
+          'Data profil sudah dihapus, tetapi sesi login terlalu lama untuk menghapus akun Auth.\n\n' +
+          'Silakan logout, login ulang, lalu buka menu ini lagi untuk menyelesaikan penghapusan akun.'
+        );
+        await signOut(auth);
+        window.location.href = 'index.html';
+        return;
+      }
+      throw err;
+    }
+
+    // 7) Selesai
+    await signOut(auth);
+    localStorage.removeItem('savedUsername');
+    alert('Akun berhasil dihapus.');
+    window.location.href = 'index.html';
+  } catch (e) {
+    alert('Gagal menghapus akun: ' + e.message);
+  }
+};
+
+// ===== TAB & LOGOUT =====
 document.getElementById('tabMembers').onclick = () => setTab('members');
 document.getElementById('tabFriends').onclick = () => setTab('friends');
-
 document.getElementById('logoutBtn').onclick = () => signOut(auth);
 </script>
 </body>
