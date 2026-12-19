@@ -2,46 +2,246 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<title>Chat - RoraxBali</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Anonymous Chat // Privasi</title>
 <style>
-  body { font-family:sans-serif; margin:0; background:#f0f2f5; }
-  header { background:#1877f2; color:#fff; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; }
-  header button { background:#fff; color:#1877f2; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; }
-  .searchBar { display:flex; gap:8px; padding:10px 15px; background:#fff; border-bottom:1px solid #ddd; }
-  .searchBar input { flex:1; padding:8px; border:1px solid #ccc; border-radius:6px; }
-  .searchBar button { padding:8px 16px; border:none; border-radius:6px; background:#1877f2; color:#fff; cursor:pointer; }
-  #searchResult { padding:0 15px; background:#fff; border-bottom:1px solid #ddd; }
-  .resultItem { padding:10px 0; cursor:pointer; border-bottom:1px solid #eee; }
-  .resultItem:hover { background:#f5f5f5; }
-  #chatBox { height:55vh; overflow-y:auto; padding:15px; background:#fff; margin:15px; border-radius:10px; }
-  .msg { margin:8px 0; padding:8px 12px; border-radius:12px; max-width:70%; word-wrap:break-word; }
-  .me { background:#dcf8c6; margin-left:auto; }
-  .other { background:#eee; }
-  .name { font-size:11px; color:#666; margin-bottom:2px; }
-  footer { display:flex; gap:8px; padding:0 15px 15px; }
-  #text { flex:1; padding:10px; border:1px solid #ccc; border-radius:6px; }
-  #sendBtn { padding:10px 20px; border:none; border-radius:6px; background:#1877f2; color:#fff; cursor:pointer; }
-  #chatTitle { font-weight:bold; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Courier New', Courier, monospace;
+    background: #000;
+    color: #00ff41;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Efek garis scanline halus khas terminal */
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 255, 65, 0.03) 0px,
+      rgba(0, 255, 65, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  header {
+    background: #0a0a0a;
+    border-bottom: 1px solid #00ff4133;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    text-shadow: 0 0 5px #00ff41;
+    flex-shrink: 0;
+  }
+
+  header span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 65%;
+  }
+
+  header button {
+    background: transparent;
+    color: #ff2a2a;
+    border: 1px solid #ff2a2a;
+    padding: 4px 10px;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    border-radius: 3px;
+    text-shadow: 0 0 4px #ff2a2a;
+  }
+
+  header button:active { background: #ff2a2a22; }
+
+  .searchBar {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #050505;
+    border-bottom: 1px solid #00ff4122;
+    flex-shrink: 0;
+  }
+
+  .searchBar input {
+    flex: 1;
+    background: #000;
+    border: 1px solid #00ff4166;
+    color: #00ff41;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 3px;
+    outline: none;
+  }
+
+  .searchBar input::placeholder { color: #00ff4166; }
+  .searchBar input:focus { border-color: #00ff41; box-shadow: 0 0 8px #00ff4144; }
+
+  .searchBar button {
+    background: #003b12;
+    color: #00ff41;
+    border: 1px solid #00ff41;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 3px;
+    text-shadow: 0 0 4px #00ff41;
+  }
+
+  .searchBar button:active { background: #00ff4122; }
+
+  #searchResult {
+    background: #050505;
+    max-height: 140px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .resultItem {
+    padding: 10px 14px;
+    border-bottom: 1px solid #00ff4111;
+    cursor: pointer;
+    font-size: 13px;
+    color: #00ff41;
+  }
+
+  .resultItem:hover, .resultItem:active {
+    background: #00ff4115;
+    text-shadow: 0 0 6px #00ff41;
+  }
+
+  #chatTitle {
+    padding: 8px 12px;
+    font-size: 11px;
+    color: #00ff4199;
+    background: #050505;
+    border-bottom: 1px solid #00ff4122;
+    flex-shrink: 0;
+  }
+
+  #chatBox {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .msg {
+    padding: 7px 10px;
+    border-radius: 3px;
+    max-width: 82%;
+    font-size: 13px;
+    line-height: 1.4;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+    position: relative;
+  }
+
+  .other {
+    background: #0d0d0d;
+    border-left: 2px solid #00ff41;
+    color: #00ff41;
+    align-self: flex-start;
+  }
+
+  .me {
+    background: #003b12;
+    border-right: 2px solid #39ff14;
+    color: #b6ffb6;
+    align-self: flex-end;
+    text-align: right;
+  }
+
+  .name {
+    font-size: 10px;
+    opacity: 0.65;
+    margin-bottom: 2px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  footer {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #050505;
+    border-top: 1px solid #00ff4133;
+    flex-shrink: 0;
+  }
+
+  #text {
+    flex: 1;
+    background: #000;
+    border: 1px solid #00ff4166;
+    color: #00ff41;
+    padding: 9px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 3px;
+    outline: none;
+  }
+
+  #text::placeholder { color: #00ff4155; }
+  #text:focus { border-color: #00ff41; box-shadow: 0 0 8px #00ff4144; }
+
+  #sendBtn {
+    background: #003b12;
+    color: #00ff41;
+    border: 1px solid #00ff41;
+    padding: 0 16px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 3px;
+    text-shadow: 0 0 4px #00ff41;
+  }
+
+  #sendBtn:active { background: #00ff4122; }
+
+  /* Scrollbar gaya hacker */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: #000; }
+  ::-webkit-scrollbar-thumb { background: #00ff4155; border-radius: 2px; }
 </style>
 </head>
 <body>
+
 <header>
-  <span id="who">...</span>
-  <button id="logoutBtn">Logout</button>
+  <span id="who">root@anonymous:~#</span>
+  <button id="logoutBtn">[ LOGOUT ]</button>
 </header>
 
 <div class="searchBar">
-  <input id="searchInput" placeholder="Cari username lain...">
-  <button id="searchBtn">Cari</button>
+  <input id="searchInput" placeholder="scan username target...">
+  <button id="searchBtn">SCAN</button>
 </div>
 <div id="searchResult"></div>
 
-<div id="chatTitle" style="padding:10px 15px; background:#fff;"></div>
+<div id="chatTitle">// belum ada sesi terpilih</div>
 <div id="chatBox"></div>
 
 <footer>
-  <input id="text" placeholder="Ketik pesan...">
-  <button id="sendBtn">Kirim</button>
+  <input id="text" placeholder="ketik pesan terenkripsi...">
+  <button id="sendBtn">KIRIM</button>
 </footer>
 
 <script type="module">
@@ -52,8 +252,8 @@ import { ref, push, onValue, get, set } from "https://www.gstatic.com/firebasejs
 let me = null;
 let myUid = null;
 let myUsername = '';
-let activeRoom = null;   // roomId yang sedang dibuka
-let activePartner = '';  // username lawan bicara
+let activeRoom = null;
+let activePartner = '';
 let unsubscribeChat = null;
 
 function makeRoomId(uidA, uidB) {
@@ -67,16 +267,15 @@ onAuthStateChanged(auth, async (user) => {
 
   const snap = await get(ref(db, 'users/' + myUid));
   myUsername = snap.exists() ? snap.val().username : user.email.split('@')[0];
-  document.getElementById('who').textContent = 'Login sebagai: ' + myUsername;
+  document.getElementById('who').textContent = 'root@' + myUsername + ':~#';
 
-  // Pastikan indeks username ada (untuk user lama yang belum punya)
   const idxSnap = await get(ref(db, 'usernames/' + myUsername));
   if (!idxSnap.exists()) {
     await set(ref(db, 'usernames/' + myUsername), myUid);
   }
 });
 
-// ===== PENCARIAN USER =====
+// Pencarian user
 document.getElementById('searchBtn').onclick = async () => {
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   const box = document.getElementById('searchResult');
@@ -84,9 +283,11 @@ document.getElementById('searchBtn').onclick = async () => {
 
   if (!q) return;
 
-  // Ambil semua username dari indeks, filter yang mengandung q
   const snap = await get(ref(db, 'usernames'));
-  if (!snap.exists()) { box.innerHTML = '<p style="padding:10px 0;color:#999">Belum ada user lain</p>'; return; }
+  if (!snap.exists()) {
+    box.innerHTML = '<div style="padding:10px 14px;color:#00ff4166">[!] tidak ada user lain</div>';
+    return;
+  }
 
   const all = snap.val();
   const matches = Object.keys(all).filter(name =>
@@ -94,7 +295,7 @@ document.getElementById('searchBtn').onclick = async () => {
   );
 
   if (matches.length === 0) {
-    box.innerHTML = '<p style="padding:10px 0;color:#999">Tidak ditemukan</p>';
+    box.innerHTML = '<div style="padding:10px 14px;color:#00ff4166">[!] target tidak ditemukan</div>';
     return;
   }
 
@@ -102,7 +303,7 @@ document.getElementById('searchBtn').onclick = async () => {
     const uid = all[name];
     const div = document.createElement('div');
     div.className = 'resultItem';
-    div.textContent = '@' + name;
+    div.textContent = '> @' + name;
     div.onclick = () => openRoom(uid, name);
     box.appendChild(div);
   });
@@ -112,16 +313,16 @@ document.getElementById('searchInput').addEventListener('keypress', (e) => {
   if (e.key === 'Enter') document.getElementById('searchBtn').click();
 });
 
-// ===== BUKA ROOM CHAT PRIBADI =====
+// Buka room
 function openRoom(partnerUid, partnerName) {
   if (unsubscribeChat) unsubscribeChat();
   activePartner = partnerName;
   activeRoom = makeRoomId(myUid, partnerUid);
 
-  document.getElementById('chatTitle').textContent = 'Chat dengan @' + partnerName;
+  document.getElementById('chatTitle').textContent = '// sesi terenkripsi dengan @' + partnerName;
   document.getElementById('searchResult').innerHTML = '';
+  document.getElementById('chatBox').innerHTML = '';
 
-  // Simpan daftar chat di userChats masing-masing (opsional, untuk riwayat daftar)
   set(ref(db, `userChats/${myUid}/${activeRoom}`), partnerName);
   set(ref(db, `userChats/${partnerUid}/${activeRoom}`), myUsername);
 
@@ -142,7 +343,7 @@ function openRoom(partnerUid, partnerName) {
   });
 }
 
-// ===== KIRIM PESAN =====
+// Kirim pesan
 document.getElementById('sendBtn').onclick = async () => {
   const text = document.getElementById('text').value.trim();
   if (!text || !activeRoom) return;
