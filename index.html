@@ -31,12 +31,10 @@ import { ref, set, get } from "https://www.gstatic.com/firebasejs/10.7.0/firebas
 
 const msg = document.getElementById('msg');
 
-// Jika sesi masih aktif → langsung ke chat (tidak perlu ketik ulang)
 onAuthStateChanged(auth, (user) => {
   if (user) window.location.href = 'chat.html';
 });
 
-// Isi username terakhir yang diingat browser
 const savedUser = localStorage.getItem('savedUsername');
 if (savedUser) document.getElementById('username').value = savedUser;
 
@@ -50,25 +48,22 @@ document.getElementById('enterBtn').onclick = async () => {
     return;
   }
 
-  // Ubah username jadi format email internal Firebase
   const email = username + '@roraxbali.app';
 
   try {
-    // 1) Coba login dulu
     await signInWithEmailAndPassword(auth, email, password);
     localStorage.setItem('savedUsername', username);
   } catch (e) {
-    // 2) Kalau akun belum ada → otomatis daftar di belakang layar
     if (e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found') {
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, password);
-        await set(ref(db, 'users/' + cred.user.uid), {
-          username: username,
-          createdAt: Date.now()
-        });
+        const uid = cred.user.uid;
+
+        await set(ref(db, 'users/' + uid), { username, createdAt: Date.now() });
+        await set(ref(db, 'usernames/' + username), uid);
+
         localStorage.setItem('savedUsername', username);
       } catch (e2) {
-        // Kalau ternyata akun sudah ada tapi password salah
         if (e2.code === 'auth/email-already-in-use') {
           msg.textContent = 'Password salah untuk username ini';
         } else {
