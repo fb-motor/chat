@@ -6,7 +6,14 @@
 <style>
   body { font-family:sans-serif; margin:0; background:#f0f2f5; }
   header { background:#1877f2; color:#fff; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; }
-  #chatBox { height:70vh; overflow-y:auto; padding:15px; background:#fff; margin:15px; border-radius:10px; }
+  header button { background:#fff; color:#1877f2; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; }
+  .searchBar { display:flex; gap:8px; padding:10px 15px; background:#fff; border-bottom:1px solid #ddd; }
+  .searchBar input { flex:1; padding:8px; border:1px solid #ccc; border-radius:6px; }
+  .searchBar button { padding:8px 16px; border:none; border-radius:6px; background:#1877f2; color:#fff; cursor:pointer; }
+  #searchResult { padding:0 15px; background:#fff; border-bottom:1px solid #ddd; }
+  .resultItem { padding:10px 0; cursor:pointer; border-bottom:1px solid #eee; }
+  .resultItem:hover { background:#f5f5f5; }
+  #chatBox { height:55vh; overflow-y:auto; padding:15px; background:#fff; margin:15px; border-radius:10px; }
   .msg { margin:8px 0; padding:8px 12px; border-radius:12px; max-width:70%; word-wrap:break-word; }
   .me { background:#dcf8c6; margin-left:auto; }
   .other { background:#eee; }
@@ -14,6 +21,7 @@
   footer { display:flex; gap:8px; padding:0 15px 15px; }
   #text { flex:1; padding:10px; border:1px solid #ccc; border-radius:6px; }
   #sendBtn { padding:10px 20px; border:none; border-radius:6px; background:#1877f2; color:#fff; cursor:pointer; }
+  #chatTitle { font-weight:bold; }
 </style>
 </head>
 <body>
@@ -22,6 +30,13 @@
   <button id="logoutBtn">Logout</button>
 </header>
 
+<div class="searchBar">
+  <input id="searchInput" placeholder="Cari username lain...">
+  <button id="searchBtn">Cari</button>
+</div>
+<div id="searchResult"></div>
+
+<div id="chatTitle" style="padding:10px 15px; background:#fff;"></div>
 <div id="chatBox"></div>
 
 <footer>
@@ -32,43 +47,109 @@
 <script type="module">
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
-import { ref, push, onValue, get } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+import { ref, push, onValue, get, set } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
 
-let currentUser = null;
-let currentUsername = '';
+let me = null;
+let myUid = null;
+let myUsername = '';
+let activeRoom = null;   // roomId yang sedang dibuka
+let activePartner = '';  // username lawan bicara
+let unsubscribeChat = null;
+
+function makeRoomId(uidA, uidB) {
+  return [uidA, uidB].sort().join('_');
+}
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.href = 'index.html'; return; }
-  currentUser = user;
+  me = user;
+  myUid = user.uid;
 
-  // Ambil username dari database (tersimpan sejak registrasi)
-  const snap = await get(ref(db, 'users/' + user.uid));
-  currentUsername = snap.exists() ? snap.val().username : user.email.split('@')[0];
-  document.getElementById('who').textContent = 'Login sebagai: ' + currentUsername;
+  const snap = await get(ref(db, 'users/' + myUid));
+  myUsername = snap.exists() ? snap.val().username : user.email.split('@')[0];
+  document.getElementById('who').textContent = 'Login sebagai: ' + myUsername;
 
-  // Baca riwayat chat dari database → otomatis muncul lagi saat login kembali
-  const chatRef = ref(db, 'chats/' + user.uid);
-  onValue(chatRef, (snapshot) => {
+  // Pastikan indeks username ada (untuk user lama yang belum punya)
+  const idxSnap = await get(ref(db, 'usernames/' + myUsername));
+  if (!idxSnap.exists()) {
+    await set(ref(db, 'usernames/' + myUsername), myUid);
+  }
+});
+
+// ===== PENCARIAN USER =====
+document.getElementById('searchBtn').onclick = async () => {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const box = document.getElementById('searchResult');
+  box.innerHTML = '';
+
+  if (!q) return;
+
+  // Ambil semua username dari indeks, filter yang mengandung q
+  const snap = await get(ref(db, 'usernames'));
+  if (!snap.exists()) { box.innerHTML = '<p style="padding:10px 0;color:#999">Belum ada user lain</p>'; return; }
+
+  const all = snap.val();
+  const matches = Object.keys(all).filter(name =>
+    name.includes(q) && name !== myUsername
+  );
+
+  if (matches.length === 0) {
+    box.innerHTML = '<p style="padding:10px 0;color:#999">Tidak ditemukan</p>';
+    return;
+  }
+
+  matches.forEach(name => {
+    const uid = all[name];
+    const div = document.createElement('div');
+    div.className = 'resultItem';
+    div.textContent = '@' + name;
+    div.onclick = () => openRoom(uid, name);
+    box.appendChild(div);
+  });
+};
+
+document.getElementById('searchInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') document.getElementById('searchBtn').click();
+});
+
+// ===== BUKA ROOM CHAT PRIBADI =====
+function openRoom(partnerUid, partnerName) {
+  if (unsubscribeChat) unsubscribeChat();
+  activePartner = partnerName;
+  activeRoom = makeRoomId(myUid, partnerUid);
+
+  document.getElementById('chatTitle').textContent = 'Chat dengan @' + partnerName;
+  document.getElementById('searchResult').innerHTML = '';
+
+  // Simpan daftar chat di userChats masing-masing (opsional, untuk riwayat daftar)
+  set(ref(db, `userChats/${myUid}/${activeRoom}`), partnerName);
+  set(ref(db, `userChats/${partnerUid}/${activeRoom}`), myUsername);
+
+  const chatRef = ref(db, 'chats/' + activeRoom);
+  unsubscribeChat = onValue(chatRef, (snapshot) => {
     const box = document.getElementById('chatBox');
     box.innerHTML = '';
     const data = snapshot.val() || {};
-    Object.values(data).forEach(m => {
-      const div = document.createElement('div');
-      div.className = 'msg ' + (m.from === currentUsername ? 'me' : 'other');
-      div.innerHTML = `<div class="name">${m.from}</div>${m.text}`;
-      box.appendChild(div);
-    });
+    Object.values(data)
+      .sort((a, b) => a.timestamp - b.timestamp)
+      .forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'msg ' + (m.fromUid === myUid ? 'me' : 'other');
+        div.innerHTML = `<div class="name">${m.fromName}</div>${m.text}`;
+        box.appendChild(div);
+      });
     box.scrollTop = box.scrollHeight;
   });
-});
+}
 
-// Kirim pesan → simpan ke database
+// ===== KIRIM PESAN =====
 document.getElementById('sendBtn').onclick = async () => {
   const text = document.getElementById('text').value.trim();
-  if (!text || !currentUser) return;
-  await push(ref(db, 'chats/' + currentUser.uid), {
+  if (!text || !activeRoom) return;
+  await push(ref(db, 'chats/' + activeRoom), {
     text: text,
-    from: currentUsername,
+    fromUid: myUid,
+    fromName: myUsername,
     timestamp: Date.now()
   });
   document.getElementById('text').value = '';
