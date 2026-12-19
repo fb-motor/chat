@@ -82,18 +82,6 @@
   .notifItem .txt { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .notifEmpty { padding: 12px; font-size: 11px; color: #00ff4166; }
 
-  .tabs {
-    display: flex; background: #050505; border-bottom: 1px solid #00ff4122;
-    flex-shrink: 0;
-  }
-  .tabs button {
-    flex: 1; padding: 9px 0; background: transparent;
-    color: #00ff4188; border: none; font-family: inherit; font-size: 11px;
-    letter-spacing: 1px; cursor: pointer; border-bottom: 2px solid transparent;
-  }
-  .tabs button.active {
-    color: #00ff41; border-bottom-color: #00ff41; text-shadow: 0 0 6px #00ff41;
-  }
   .panel { display: none; flex-direction: column; flex: 1; overflow: hidden; }
   .panel.active { display: flex; }
   .searchBar {
@@ -128,7 +116,7 @@
     flex: 1; overflow-y: auto; padding: 12px;
     background: #000; display: flex; flex-direction: column; gap: 10px;
   }
-  .msgRow { display: flex; align-items: flex-end; gap: 6px; max-width: 88%; }
+  .msgRow { display: flex; align-items: flex-end; gap: 6px; max-width: 85%; }
   .msgRow.me { align-self: flex-end; flex-direction: row-reverse; }
   .msgRow.other { align-self: flex-start; }
   .msgRow img.avatar {
@@ -138,8 +126,11 @@
   .msg {
     padding: 7px 10px; border-radius: 3px; font-size: 13px;
     line-height: 1.4; word-wrap: break-word; white-space: pre-wrap;
+    display: inline-block;
+    width: fit-content;
+    max-width: calc(85vw - 40px);
   }
-  .other .msg { background: #0d0d0d; border-left: 2px solid #00ff41; color: #00ff41; }
+  .other .msg { background: #0d0d0d; border-left: 2px solid #00ff41; color: #00ff41; text-align: left; }
   .me .msg { background: #003b12; border-right: 2px solid #39ff14; color: #b6ffb6; text-align: right; }
   .name { font-size: 10px; opacity: .65; margin-bottom: 2px; letter-spacing: 1px; text-transform: uppercase; }
   .msg img.photoMsg {
@@ -222,23 +213,13 @@
   </div>
 </header>
 
-<div class="tabs" id="tabsBar">
-  <button id="tabMembers" class="active">ANGGOTA</button>
-  <button id="tabFriends">TEMAN</button>
-</div>
-
+<!-- Hanya ANGGOTA, tab TEMAN dihapus -->
 <div class="panel active" id="panelMembers">
   <div class="searchBar">
     <input id="searchInput" placeholder="cari username...">
   </div>
   <div class="listBox" id="membersList">
     <div class="emptyMsg">memuat daftar anggota...</div>
-  </div>
-</div>
-
-<div class="panel" id="panelFriends">
-  <div class="listBox" id="friendsList">
-    <div class="emptyMsg">belum ada teman. klik username di tab ANGGOTA.</div>
   </div>
 </div>
 
@@ -276,8 +257,7 @@ let activePartner = '';
 let activePartnerUid = null;
 let unsubscribeChat = null;
 let allMembers = [];
-let myFriends = {};
-let lastSeenMap = {};
+let memberPhotoCache = {};   // uid -> photo
 let allChatsListeners = [];
 let notifications = [];
 
@@ -332,18 +312,12 @@ function hideLightbox() {
 document.getElementById('lbClose').onclick = hideLightbox;
 lightbox.onclick = (e) => { if (e.target === lightbox) hideLightbox(); };
 
-// ===== PANEL & TAB =====
+// ===== PANEL =====
 const backHeaderBtn = document.getElementById('backHeaderBtn');
 function showPanel(id) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  // tombol back header hanya muncul di panel chat
   backHeaderBtn.classList.toggle('show', id === 'panelChat');
-}
-function setTab(tab) {
-  document.getElementById('tabMembers').classList.toggle('active', tab === 'members');
-  document.getElementById('tabFriends').classList.toggle('active', tab === 'friends');
-  showPanel(tab === 'members' ? 'panelMembers' : 'panelFriends');
 }
 
 // ===== NOTIFIKASI =====
@@ -418,14 +392,8 @@ onAuthStateChanged(auth, async (user) => {
   const idxSnap = await get(ref(db, 'usernames/' + myUsername));
   if (!idxSnap.exists()) await set(ref(db, 'usernames/' + myUsername), myUid);
 
-  onValue(ref(db, 'friends/' + myUid), (snapF) => {
-    myFriends = snapF.exists() ? snapF.val() : {};
-    renderFriends();
-    renderMembers(document.getElementById('searchInput').value.trim().toLowerCase());
-  });
-
   await loadAllMembers();
-  await initChatListeners();
+  await initAllRoomsListeners();   // dengarkan semua room yang ada
   localStorage.setItem('lastSeen_' + myUid, Date.now());
 });
 
@@ -439,13 +407,120 @@ async function loadAllMembers() {
   }
   const map = snap.val();
   allMembers = [];
+  memberPhotoCache[myUid] = myPhoto;
+
   for (const [name, uid] of Object.entries(map)) {
-    if (uid === myUid) continue;
     const uSnap = await get(ref(db, 'users/' + uid));
-    const photo = uSnap.exists() && uSnap.val().photo ? uSnap.val().photo : defaultAvatar(name);
+    const photo = uSnap.exists() && uSnap.val().photo
+      ? uSnap.val().photo
+      : defaultAvatar(name);
+    memberPhotoCache[uid] = photo;
+    if (uid === myUid) continue;
     allMembers.push({ uid, username: name, photo });
   }
   renderMembers('');
+}
+
+// ===== DENGARKAN SEMUA ROOM =====
+// Supaya pesan masuk realtime meskipun room belum pernah dibuka,
+// kita dengarkan seluruh node "chats" dan filter room yang mengandung myUid.
+async function initAllRoomsListeners() {
+  // Dengarkan semua chats yang pernah ada
+  const chatsRef = ref(db, 'chats');
+  const unsub = onValue(chatsRef, (snap) => {
+    const allChats = snap.val() || {};
+    Object.keys(allChats).forEach(roomId => {
+      if (!roomId.includes(myUid)) return;
+
+      // Cek apakah sudah ada listener untuk room ini
+      if (allChatsListeners.some(l => l.roomId === roomId)) return;
+
+      const parts = roomId.split('_');
+      const partnerUid = parts.find(p => p !== myUid);
+      if (!partnerUid) return;
+
+      // Cari nama partner dari roomId
+      const partnerName = allChats[roomId] &&
+        Object.values(allChats[roomId]).find(m => m.fromUid === partnerUid)?.fromName || 'user';
+
+      // Pasang listener tersendiri untuk room ini
+      const roomRef = ref(db, 'chats/' + roomId);
+      const roomUnsub = onValue(roomRef, (snapRoom) => {
+        const data = snapRoom.val() || {};
+        const msgs = Object.values(data).sort((a, b) => a.timestamp - b.timestamp);
+        if (msgs.length === 0) return;
+
+        const lastSeenLocal = Number(localStorage.getItem('lastSeen_' + myUid + '_' + roomId) || 0);
+        const incoming = msgs.filter(m =>
+          m.fromUid !== myUid &&
+          m.timestamp > lastSeenLocal &&
+          (!activeRoom || activeRoom !== roomId)
+        );
+        if (incoming.length > 0) {
+          const lastMsg = incoming[incoming.length - 1];
+          let preview = '';
+          if (lastMsg.type === 'photo') preview = '[ foto ]';
+          else if (lastMsg.type === 'location') preview = '[ lokasi ]';
+          else preview = lastMsg.text || '';
+          addNotification({
+            roomId,
+            partnerUid,
+            fromName: lastMsg.fromName,
+            photo: lastMsg.fromPhoto,
+            preview
+          });
+        }
+
+        // Jika room ini sedang aktif, render ulang chat
+        if (activeRoom === roomId) renderChat(msgs);
+      });
+
+      allChatsListeners.push({ roomId, partnerUid, partnerName, unsubscribe: roomUnsub });
+    });
+  });
+  allChatsListeners.push({ roomId: '__ALL__', unsubscribe: unsub });
+}
+
+function renderChat(msgs) {
+  const box = document.getElementById('chatBox');
+  box.innerHTML = '';
+
+  // Ambil foto yang mungkin belum ada
+  msgs.forEach(async (m) => {
+    if (!memberPhotoCache[m.fromUid]) {
+      const snap = await get(ref(db, 'users/' + m.fromUid));
+      memberPhotoCache[m.fromUid] = snap.exists() && snap.val().photo
+        ? snap.val().photo : defaultAvatar(m.fromName);
+    }
+  });
+
+  msgs.forEach(m => {
+    const row = document.createElement('div');
+    row.className = 'msgRow ' + (m.fromUid === myUid ? 'me' : 'other');
+    const avatarSrc = m.fromPhoto || memberPhotoCache[m.fromUid] || defaultAvatar(m.fromName);
+
+    let content = '';
+    if (m.type === 'photo' && m.photo) {
+      content = `<img class="photoMsg" src="${m.photo}" alt="foto">`;
+    } else if (m.type === 'location' && m.lat && m.lng) {
+      const mapsUrl = `https://www.google.com/maps?q=${m.lat},${m.lng}`;
+      content = `<a class="locBox" href="${mapsUrl}" target="_blank" rel="noopener">📍 LOKASI: ${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</a>`;
+    } else {
+      content = m.text || '';
+    }
+
+    row.innerHTML = `
+      <img class="avatar" src="${avatarSrc}" alt="">
+      <div class="msg">
+        <div class="name">${m.fromName}</div>
+        ${content}
+      </div>`;
+    row.querySelector('img.avatar').onclick = () => showLightbox(avatarSrc, m.fromName);
+    const photoMsg = row.querySelector('img.photoMsg');
+    if (photoMsg) photoMsg.onclick = () => showLightbox(m.photo, m.fromName);
+    box.appendChild(row);
+  });
+  box.scrollTop = box.scrollHeight;
 }
 
 // ===== RENDER ANGGOTA =====
@@ -470,42 +545,7 @@ function renderMembers(filter) {
       <div class="nm">@${m.username}</div>
     `;
     div.querySelector('img').onclick = (e) => { e.stopPropagation(); showLightbox(m.photo, m.username); };
-    div.onclick = () => {
-      addFriendSilent(m);
-      openRoom(m.uid, m.username);
-    };
-    box.appendChild(div);
-  });
-}
-
-async function addFriendSilent(member) {
-  if (myFriends[member.uid]) return;
-  await set(ref(db, 'friends/' + myUid + '/' + member.uid), {
-    username: member.username,
-    photo: member.photo
-  });
-  myFriends[member.uid] = { username: member.username, photo: member.photo };
-  renderFriends();
-}
-
-function renderFriends() {
-  const box = document.getElementById('friendsList');
-  const entries = Object.entries(myFriends || {});
-  if (entries.length === 0) {
-    box.innerHTML = '<div class="emptyMsg">belum ada teman. klik username di tab ANGGOTA.</div>';
-    return;
-  }
-  box.innerHTML = '';
-  entries.forEach(([uid, f]) => {
-    const photo = f.photo || defaultAvatar(f.username);
-    const div = document.createElement('div');
-    div.className = 'listItem';
-    div.innerHTML = `
-      <img src="${photo}" alt="">
-      <div class="nm">@${f.username}</div>
-    `;
-    div.querySelector('img').onclick = (e) => { e.stopPropagation(); showLightbox(photo, f.username); };
-    div.onclick = () => openRoom(uid, f.username);
+    div.onclick = () => openRoom(m.uid, m.username);
     box.appendChild(div);
   });
 }
@@ -516,7 +556,7 @@ document.getElementById('searchInput').addEventListener('input', (e) => {
 
 // ===== BUKA ROOM =====
 function openRoom(partnerUid, partnerName) {
-  if (unsubscribeChat) unsubscribeChat();
+  if (unsubscribeChat) { unsubscribeChat(); unsubscribeChat = null; }
   activePartner = partnerName;
   activePartnerUid = partnerUid;
   activeRoom = makeRoomId(myUid, partnerUid);
@@ -524,52 +564,24 @@ function openRoom(partnerUid, partnerName) {
   document.getElementById('chatWithName').textContent = '// sesi dengan @' + partnerName;
   document.getElementById('chatBox').innerHTML = '';
   showPanel('panelChat');
-  document.getElementById('tabMembers').classList.remove('active');
-  document.getElementById('tabFriends').classList.remove('active');
 
   clearNotifForRoom(activeRoom);
 
-  lastSeenMap[activeRoom] = Date.now();
   localStorage.setItem('lastSeen_' + myUid + '_' + activeRoom, String(Date.now()));
 
+  // Simpan room supaya partner juga bisa melihat
   set(ref(db, `userChats/${myUid}/${activeRoom}`), partnerName);
   set(ref(db, `userChats/${partnerUid}/${activeRoom}`), myUsername);
 
+  // Dengarkan room ini via onValue khusus (realtime)
   const chatRef = ref(db, 'chats/' + activeRoom);
   unsubscribeChat = onValue(chatRef, (snapshot) => {
-    const box = document.getElementById('chatBox');
-    box.innerHTML = '';
     const data = snapshot.val() || {};
-    Object.values(data).sort((a, b) => a.timestamp - b.timestamp).forEach(m => {
-      const row = document.createElement('div');
-      row.className = 'msgRow ' + (m.fromUid === myUid ? 'me' : 'other');
-      const avatarSrc = m.fromPhoto || defaultAvatar(m.fromName);
+    const msgs = Object.values(data).sort((a, b) => a.timestamp - b.timestamp);
+    renderChat(msgs);
 
-      let content = '';
-      if (m.type === 'photo' && m.photo) {
-        content = `<img class="photoMsg" src="${m.photo}" alt="foto">`;
-      } else if (m.type === 'location' && m.lat && m.lng) {
-        const mapsUrl = `https://www.google.com/maps?q=${m.lat},${m.lng}`;
-        content = `<a class="locBox" href="${mapsUrl}" target="_blank" rel="noopener">📍 LOKASI: ${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</a>`;
-      } else {
-        content = m.text || '';
-      }
-
-      row.innerHTML = `
-        <img class="avatar" src="${avatarSrc}" alt="">
-        <div class="msg">
-          <div class="name">${m.fromName}</div>
-          ${content}
-        </div>`;
-      row.querySelector('img.avatar').onclick = () => showLightbox(avatarSrc, m.fromName);
-      const photoMsg = row.querySelector('img.photoMsg');
-      if (photoMsg) photoMsg.onclick = () => showLightbox(m.photo, m.fromName);
-      box.appendChild(row);
-    });
-    box.scrollTop = box.scrollHeight;
-
+    // tandai dibaca
     if (activeRoom === makeRoomId(myUid, partnerUid)) {
-      lastSeenMap[activeRoom] = Date.now();
       localStorage.setItem('lastSeen_' + myUid + '_' + activeRoom, String(Date.now()));
     }
   });
@@ -578,52 +590,9 @@ function openRoom(partnerUid, partnerName) {
 function goBackFromChat() {
   if (unsubscribeChat) { unsubscribeChat(); unsubscribeChat = null; }
   activeRoom = null; activePartner = null; activePartnerUid = null;
-  setTab('friends');
+  showPanel('panelMembers');
 }
 backHeaderBtn.onclick = goBackFromChat;
-
-// ===== LISTENER SEMUA CHAT =====
-async function initChatListeners() {
-  const snap = await get(ref(db, 'userChats/' + myUid));
-  if (!snap.exists()) return;
-  const map = snap.val();
-  for (const [roomId, partnerName] of Object.entries(map)) {
-    const parts = roomId.split('_');
-    const partnerUid = parts.find(p => p !== myUid);
-    if (!partnerUid) continue;
-
-    const chatRef = ref(db, 'chats/' + roomId);
-    const unsub = onValue(chatRef, (snapChat) => {
-      const data = snapChat.val() || {};
-      const msgs = Object.values(data).sort((a, b) => a.timestamp - b.timestamp);
-      if (msgs.length === 0) return;
-
-      const lastSeenLocal = Number(localStorage.getItem('lastSeen_' + myUid + '_' + roomId) || 0);
-      const incoming = msgs.filter(m =>
-        m.fromUid !== myUid &&
-        m.timestamp > lastSeenLocal &&
-        (!activeRoom || activeRoom !== roomId)
-      );
-
-      if (incoming.length > 0) {
-        const lastMsg = incoming[incoming.length - 1];
-        let preview = '';
-        if (lastMsg.type === 'photo') preview = '[ foto ]';
-        else if (lastMsg.type === 'location') preview = '[ lokasi ]';
-        else preview = lastMsg.text || '';
-
-        addNotification({
-          roomId,
-          partnerUid,
-          fromName: lastMsg.fromName,
-          photo: lastMsg.fromPhoto,
-          preview
-        });
-      }
-    });
-    allChatsListeners.push({ roomId, partnerUid, partnerName, unsubscribe: unsub });
-  }
-}
 
 // ===== KIRIM TEKS =====
 async function sendText() {
@@ -681,45 +650,23 @@ document.getElementById('locBtn').onclick = () => {
 // ===== HAPUS AKUN =====
 document.getElementById('deleteAccBtn').onclick = async () => {
   if (!myUid) return;
-  const konfirmasi = confirm(
-    'HAPUS AKUN?\n\n' +
-    'Semua data (profil, teman, riwayat chat) akan dihapus permanen.\n' +
-    'Tindakan ini TIDAK BISA DIBATALKAN.\n\n' +
-    'Lanjutkan?'
-  );
-  if (!konfirmasi) return;
-
-  const konfirmasi2 = confirm('Konfirmasi terakhir: yakin hapus akun @' + myUsername + '?');
-  if (!konfirmasi2) return;
+  if (!confirm('HAPUS AKUN?\nSemua data akan dihapus permanen.\nLanjutkan?')) return;
+  if (!confirm('Konfirmasi terakhir: yakin hapus akun @' + myUsername + '?')) return;
 
   try {
-    // 1) Hentikan semua listener
     if (unsubscribeChat) unsubscribeChat();
     allChatsListeners.forEach(l => { try { l.unsubscribe(); } catch(e){} });
 
-    // 2) Hapus indeks username
     await remove(ref(db, 'usernames/' + myUsername));
-
-    // 3) Hapus daftar teman sendiri
     await remove(ref(db, 'friends/' + myUid));
-
-    // 4) Hapus daftar chat (userChats) sendiri
     await remove(ref(db, 'userChats/' + myUid));
-
-    // 5) Hapus data user (profil termasuk foto base64)
     await remove(ref(db, 'users/' + myUid));
 
-    // 6) Hapus akun dari Firebase Authentication
-    // Catatan: deleteUser() bisa gagal kalau login sudah lama.
-    // Sebaiknya user login ulang dulu untuk refresh credential.
     try {
       await deleteUser(auth.currentUser);
     } catch (err) {
       if (err.code === 'auth/requires-recent-login') {
-        alert(
-          'Data profil sudah dihapus, tetapi sesi login terlalu lama untuk menghapus akun Auth.\n\n' +
-          'Silakan logout, login ulang, lalu buka menu ini lagi untuk menyelesaikan penghapusan akun.'
-        );
+        alert('Data dihapus. Untuk menghapus akun Auth, login ulang lalu buka menu hapus lagi.');
         await signOut(auth);
         window.location.href = 'index.html';
         return;
@@ -727,7 +674,6 @@ document.getElementById('deleteAccBtn').onclick = async () => {
       throw err;
     }
 
-    // 7) Selesai
     await signOut(auth);
     localStorage.removeItem('savedUsername');
     alert('Akun berhasil dihapus.');
@@ -737,9 +683,6 @@ document.getElementById('deleteAccBtn').onclick = async () => {
   }
 };
 
-// ===== TAB & LOGOUT =====
-document.getElementById('tabMembers').onclick = () => setTab('members');
-document.getElementById('tabFriends').onclick = () => setTab('friends');
 document.getElementById('logoutBtn').onclick = () => signOut(auth);
 </script>
 </body>
