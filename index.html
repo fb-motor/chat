@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Masuk</title>
+<style>
+  :root{
+    --wa-app-bg: #0b141a;
+    --wa-panel: #111b21;
+    --wa-panel-2: #202c33;
+    --wa-teal: #00a884;
+    --wa-teal-dark: #008069;
+    --wa-text: #e9edef;
+    --wa-text-dim: #8696a0;
+    --wa-border: rgba(255,255,255,0.06);
+    --wa-danger: #f15c6d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: var(--wa-app-bg);
+    color: var(--wa-text);
+    height: 100vh; height: 100dvh;
+    display: flex; justify-content: center; align-items: center;
+    overflow: hidden; position: relative;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0;
+    background:
+      radial-gradient(circle at 15% 15%, rgba(0,168,132,.08), transparent 45%),
+      radial-gradient(circle at 85% 85%, rgba(0,168,132,.06), transparent 50%);
+    pointer-events: none;
+  }
+  .box {
+    background: var(--wa-panel-2);
+    border: 1px solid var(--wa-border);
+    box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    padding: 34px 24px 28px; border-radius: 14px;
+    width: 90%; max-width: 360px; position: relative; z-index: 1;
+    text-align: center;
+  }
+  .logoCircle {
+    width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 14px;
+    background: linear-gradient(135deg, var(--wa-teal), var(--wa-teal-dark));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; box-shadow: 0 8px 20px rgba(0,168,132,.35);
+  }
+  .badge {
+    display: inline-block; font-size: 10px; letter-spacing: 2px;
+    color: var(--wa-teal); background: rgba(0,168,132,.12);
+    border: 1px solid rgba(0,168,132,.35);
+    padding: 4px 10px; border-radius: 20px; margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+  h2 { font-size: 20px; margin-bottom: 6px; font-weight: 600; color: #fff; }
+  p.sub { font-size: 12.5px; color: var(--wa-text-dim); margin-bottom: 22px; }
+  .field { text-align: left; margin: 10px 0; }
+  .field label {
+    display: block; font-size: 11px; color: var(--wa-text-dim);
+    margin-bottom: 5px; letter-spacing: .3px;
+  }
+  .field .hintSmall { font-size: 10.5px; color: var(--wa-text-dim); margin-top: 4px; }
+  input {
+    width: 100%; padding: 12px 14px;
+    background: var(--wa-panel);
+    border: 1px solid transparent;
+    color: #fff; font-family: inherit; font-size: 14.5px; border-radius: 10px; outline: none;
+    transition: all .15s;
+  }
+  input::placeholder { color: var(--wa-text-dim); }
+  input:focus {
+    border-color: var(--wa-teal);
+    box-shadow: 0 0 0 3px rgba(0,168,132,.15);
+  }
+  button {
+    width: 100%; padding: 13px; margin-top: 18px;
+    border: none; border-radius: 26px;
+    background: var(--wa-teal);
+    color: #fff; font-family: inherit; font-weight: 700; font-size: 14.5px;
+    cursor: pointer; transition: all .15s;
+    box-shadow: 0 8px 20px rgba(0,168,132,.3);
+  }
+  button:active { transform: scale(.98); background: var(--wa-teal-dark); }
+  button:disabled { opacity: .6; cursor: default; }
+  .msg { color: var(--wa-danger); font-size: 12.5px; margin-top: 14px; min-height: 18px; word-wrap: break-word; text-align: left; }
+  .hint { font-size: 11px; color: var(--wa-text-dim); margin-top: 16px; line-height: 1.5; text-align: left; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logoCircle">💬</div>
+  <div class="badge">🔒 Private Area</div>
+  <h2>Masuk</h2>
+  <p class="sub">Akses terbatas — hanya untuk pengguna terdaftar</p>
+
+  <div class="field">
+    <label for="username">Username</label>
+    <input id="username" placeholder="mis. budi_21" autocomplete="username">
+  </div>
+  <div class="field">
+    <label for="password">Password</label>
+    <input id="password" type="password" placeholder="Maks 6 huruf" maxlength="6" autocomplete="current-password">
+    <div class="hintSmall">4-6 karakter</div>
+  </div>
+
+  <button id="enterBtn">Masuk</button>
+  <div class="msg" id="msg"></div>
+  <div class="hint">Username baru otomatis didaftarkan saat pertama kali masuk.</div>
+</div>
+
+<script type="module">
+import { auth, db } from './firebase-config.js';
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+import { ref, set, get } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+const EMAIL_DOMAIN = '@roraxbali.app';
+const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
+const PASSWORD_MIN = 4;
+const PASSWORD_MAX = 6;
+
+const msg = document.getElementById('msg');
+const enterBtn = document.getElementById('enterBtn');
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) return;
+  const snap = await get(ref(db, 'users/' + user.uid));
+  if (snap.exists() && snap.val().photo) window.location.href = 'chat.html';
+  else window.location.href = 'profile.html';
+});
+
+const savedUser = localStorage.getItem('savedUsername');
+if (savedUser) document.getElementById('username').value = savedUser;
+
+function setBusy(busy) {
+  enterBtn.disabled = busy;
+  enterBtn.textContent = busy ? 'Memproses...' : 'Masuk';
+}
+
+async function doLogin() {
+  msg.textContent = '';
+  const username = document.getElementById('username').value.trim().toLowerCase();
+  const password = document.getElementById('password').value;
+
+  if (!username || !password) { msg.textContent = 'Isi username & password'; return; }
+  if (!USERNAME_RE.test(username)) {
+    msg.textContent = 'Username 3-20 karakter (huruf kecil, angka, atau _)'; return;
+  }
+  if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
+    msg.textContent = `Password harus ${PASSWORD_MIN}-${PASSWORD_MAX} karakter`; return;
+  }
+
+  const email = username + EMAIL_DOMAIN;
+  setBusy(true);
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+    localStorage.setItem('savedUsername', username);
+  } catch (e) {
+    if (e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found') {
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        const uid = cred.user.uid;
+        await set(ref(db, 'users/' + uid), { username, createdAt: Date.now(), photo: null });
+        await set(ref(db, 'usernames/' + username), uid);
+        localStorage.setItem('savedUsername', username);
+      } catch (e2) {
+        if (e2.code === 'auth/email-already-in-use') msg.textContent = 'Password salah untuk username ini';
+        else msg.textContent = 'Gagal: ' + e2.message;
+      }
+    } else {
+      msg.textContent = 'Gagal masuk: ' + e.message;
+    }
+  } finally {
+    setBusy(false);
+  }
+}
+
+enterBtn.onclick = doLogin;
+document.getElementById('password').addEventListener('keypress', (e) => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('username').addEventListener('keypress', (e) => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>
