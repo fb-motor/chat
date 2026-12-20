@@ -3,59 +3,71 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Anonymous Login // Privasi</title>
+<title>Private Access</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: 'Courier New', monospace;
-    background: #000; color: #00ff41;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at 20% 20%, #1a1a2e 0%, #0a0a12 60%, #000 100%);
+    color: #e6e6f0;
     height: 100vh; height: 100dvh;
     display: flex; justify-content: center; align-items: center;
-    position: relative; overflow: hidden;
+    overflow: hidden; position: relative;
   }
   body::before {
     content: ""; position: fixed; inset: 0;
-    background: repeating-linear-gradient(0deg, rgba(0,255,65,.03) 0 1px, transparent 1px 3px);
-    pointer-events: none; z-index: 999;
+    background: radial-gradient(circle at 80% 80%, rgba(79,70,229,.15), transparent 60%);
+    pointer-events: none;
   }
   .box {
-    background: #050505; border: 1px solid #00ff4155;
-    box-shadow: 0 0 20px #00ff4122, inset 0 0 12px #00ff4111;
-    padding: 26px 22px; border-radius: 4px;
-    width: 90%; max-width: 340px; position: relative;
+    background: rgba(15, 15, 25, 0.85);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 20px 60px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.05);
+    padding: 32px 24px; border-radius: 14px;
+    width: 90%; max-width: 360px; position: relative; z-index: 1;
   }
-  .box::before {
-    content: "[ SECURE ACCESS ]"; position: absolute; top: -10px; left: 14px;
-    background: #000; padding: 0 6px; font-size: 10px;
-    color: #00ff41; letter-spacing: 1px; text-shadow: 0 0 6px #00ff41;
+  .badge {
+    display: inline-block; font-size: 10px; letter-spacing: 2px;
+    color: #8b8bff; background: rgba(79,70,229,.15);
+    border: 1px solid rgba(79,70,229,.35);
+    padding: 4px 10px; border-radius: 20px; margin-bottom: 14px;
+    text-transform: uppercase;
   }
-  h2 { font-size: 16px; margin-bottom: 18px; letter-spacing: 2px; text-shadow: 0 0 8px #00ff41; }
-  h2::after { content: "_"; animation: blink 1s step-end infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
+  h2 { font-size: 20px; margin-bottom: 6px; font-weight: 600; color: #fff; }
+  p.sub { font-size: 12px; color: #8a8aa3; margin-bottom: 20px; }
   input {
-    width: 100%; padding: 10px; margin: 8px 0;
-    background: #000; border: 1px solid #00ff4166; color: #00ff41;
-    font-family: inherit; font-size: 13px; border-radius: 3px; outline: none;
+    width: 100%; padding: 12px 14px; margin: 7px 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #fff; font-family: inherit; font-size: 14px; border-radius: 8px; outline: none;
+    transition: all .2s;
   }
-  input::placeholder { color: #00ff4166; }
-  input:focus { border-color: #00ff41; box-shadow: 0 0 8px #00ff4144; }
+  input::placeholder { color: #5a5a75; }
+  input:focus {
+    border-color: #6d6dff; background: rgba(109,109,255,.08);
+    box-shadow: 0 0 0 3px rgba(109,109,255,.15);
+  }
   button {
-    width: 100%; padding: 11px; margin-top: 12px;
-    border: 1px solid #00ff41; border-radius: 3px;
-    background: #003b12; color: #00ff41;
-    font-family: inherit; font-weight: bold; font-size: 13px;
-    letter-spacing: 1px; cursor: pointer; text-shadow: 0 0 5px #00ff41;
+    width: 100%; padding: 13px; margin-top: 14px;
+    border: none; border-radius: 8px;
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #fff; font-family: inherit; font-weight: 600; font-size: 14px;
+    cursor: pointer; transition: all .2s;
+    box-shadow: 0 8px 20px rgba(79,70,229,.35);
   }
-  button:active { background: #00ff4122; }
-  .msg { color: #ff2a2a; font-size: 12px; margin-top: 10px; min-height: 18px; word-wrap: break-word; }
+  button:active { transform: scale(.98); box-shadow: 0 4px 12px rgba(79,70,229,.35); }
+  .msg { color: #ff6b81; font-size: 12px; margin-top: 12px; min-height: 18px; word-wrap: break-word; }
 </style>
 </head>
 <body>
 <div class="box">
+  <div class="badge">🔒 Private Area</div>
   <h2>Masuk</h2>
-  <input id="username" placeholder="username" autocomplete="username">
-  <input id="password" type="password" placeholder="password" autocomplete="current-password">
-  <button id="enterBtn">MASUK</button>
+  <p class="sub">Akses terbatas — hanya untuk pengguna terdaftar</p>
+  <input id="username" placeholder="Username" autocomplete="username">
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+  <button id="enterBtn">Masuk</button>
   <div class="msg" id="msg"></div>
 </div>
 
@@ -70,18 +82,13 @@ import { ref, set, get } from "https://www.gstatic.com/firebasejs/10.7.0/firebas
 
 const msg = document.getElementById('msg');
 
-// Redirect otomatis kalau sesi aktif
 onAuthStateChanged(auth, async (user) => {
   if (!user) return;
   const snap = await get(ref(db, 'users/' + user.uid));
-  if (snap.exists() && snap.val().photo) {
-    window.location.href = 'chat.html';
-  } else {
-    window.location.href = 'profile.html';
-  }
+  if (snap.exists() && snap.val().photo) window.location.href = 'chat.html';
+  else window.location.href = 'profile.html';
 });
 
-// Ingat username terakhir
 const savedUser = localStorage.getItem('savedUsername');
 if (savedUser) document.getElementById('username').value = savedUser;
 
@@ -89,12 +96,11 @@ document.getElementById('enterBtn').onclick = async () => {
   const username = document.getElementById('username').value.trim().toLowerCase();
   const password = document.getElementById('password').value;
 
-  if (!username || !password) { msg.textContent = '[!] isi username & password'; return; }
+  if (!username || !password) { msg.textContent = 'Isi username & password'; return; }
   if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-    msg.textContent = '[!] username 3-20 karakter (huruf kecil/angka/_)';
-    return;
+    msg.textContent = 'Username 3-20 karakter (huruf kecil/angka/_)'; return;
   }
-  if (password.length < 6) { msg.textContent = '[!] password minimal 6 karakter'; return; }
+  if (password.length < 6) { msg.textContent = 'Password minimal 6 karakter'; return; }
 
   const email = username + '@roraxbali.app';
 
@@ -110,15 +116,10 @@ document.getElementById('enterBtn').onclick = async () => {
         await set(ref(db, 'usernames/' + username), uid);
         localStorage.setItem('savedUsername', username);
       } catch (e2) {
-        if (e2.code === 'auth/email-already-in-use') {
-          msg.textContent = '[!] password salah untuk username ini';
-        } else {
-          msg.textContent = '[!] gagal: ' + e2.message;
-        }
+        if (e2.code === 'auth/email-already-in-use') msg.textContent = 'Password salah untuk username ini';
+        else msg.textContent = 'Gagal: ' + e2.message;
       }
-    } else {
-      msg.textContent = '[!] gagal login: ' + e.message;
-    }
+    } else msg.textContent = 'Gagal login: ' + e.message;
   }
 };
 </script>
