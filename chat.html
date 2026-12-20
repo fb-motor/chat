@@ -74,14 +74,25 @@
   .notifItem .txt b { color: #a5a5ff; }
   .notifEmpty { padding: 14px; font-size: 12px; color: #6a6a85; }
 
+  /* Tabs utama */
+  .mainTabs {
+    display: flex; background: #0c0c18;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+  }
+  .mainTabs button {
+    flex: 1; padding: 11px 0; background: transparent;
+    color: #6a6a85; border: none; font-family: inherit;
+    font-size: 12px; font-weight: 600; letter-spacing: 1px;
+    cursor: pointer; border-bottom: 2px solid transparent;
+    text-transform: uppercase; transition: all .2s;
+  }
+  .mainTabs button.active {
+    color: #a5a5ff; border-bottom-color: #6d6dff;
+  }
+
   .panel { display: none; flex-direction: column; flex: 1; overflow: hidden; }
   .panel.active { display: flex; }
-  .sectionTitle {
-    padding: 10px 14px; font-size: 11px; letter-spacing: 1.5px;
-    color: #8b8bff; background: #0c0c18;
-    border-bottom: 1px solid rgba(255,255,255,0.06); flex-shrink: 0;
-    text-transform: uppercase;
-  }
   .searchBar {
     display: flex; gap: 6px; padding: 10px 12px;
     background: #0c0c18; border-bottom: 1px solid rgba(255,255,255,0.06); flex-shrink: 0;
@@ -121,6 +132,74 @@
   .memberCard .go { font-size: 12px; color: #8b8bff; flex-shrink: 0; font-weight: 600; }
   .emptyMsg { padding: 16px; color: #6a6a85; font-size: 13px; text-align: center; }
 
+  /* STATUS / STORY */
+  .statusBox {
+    flex: 1; overflow-y: auto; background: #07070d; padding: 10px 12px;
+  }
+  .statusTopBar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .statusTopBar .title {
+    font-size: 13px; font-weight: 600; color: #fff;
+  }
+  .statusTopBar .addBtn {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #fff; border: none; padding: 8px 14px;
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    border-radius: 8px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(79,70,229,.35);
+  }
+  .statusCard {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px; overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .statusHeader {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  }
+  .statusHeader img {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid #6d6dff; object-fit: cover; cursor: pointer;
+  }
+  .statusHeader .meta { flex: 1; overflow: hidden; }
+  .statusHeader .uname { font-size: 13px; font-weight: 600; color: #fff; }
+  .statusHeader .time { font-size: 11px; color: #7a7a95; margin-top: 1px; }
+  .statusHeader .icon { font-size: 14px; color: #7a7a95; }
+
+  .statusText {
+    padding: 0 12px 10px; font-size: 14px; color: #e6e6f0; line-height: 1.45;
+    white-space: pre-wrap; word-wrap: break-word;
+  }
+  .statusMediaWrap {
+    position: relative; background: #000; cursor: pointer;
+  }
+  .statusMediaWrap video, .statusMediaWrap img {
+    width: 100%; max-height: 420px; object-fit: cover; display: block;
+  }
+  .statusMediaWrap .playOverlay {
+    position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center;
+    background: rgba(0,0,0,.25); pointer-events: none;
+  }
+  .statusMediaWrap .playOverlay .tri {
+    width: 54px; height: 54px; border-radius: 50%;
+    background: rgba(0,0,0,.55); border: 2px solid #fff;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 22px;
+  }
+  .statusFooter {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; font-size: 11px; color: #7a7a95;
+  }
+  .statusFooter .delBtn {
+    background: transparent; border: 1px solid rgba(239,68,68,.4);
+    color: #ff6b81; padding: 3px 8px; border-radius: 6px;
+    font-family: inherit; font-size: 10px; cursor: pointer;
+  }
+
+  /* CHAT */
   #chatTitle {
     padding: 10px 14px; font-size: 12px; color: #a5a5ff;
     background: #0c0c18; border-bottom: 1px solid rgba(255,255,255,0.06); flex-shrink: 0;
@@ -153,28 +232,30 @@
     box-shadow: 0 4px 12px rgba(79,70,229,.3);
   }
   .name { font-size: 10px; opacity: .65; margin-bottom: 3px; letter-spacing: .5px; text-transform: uppercase; font-weight: 600; }
-  .msg img.photoMsg {
-    max-width: 200px; max-height: 220px; border-radius: 8px;
-    display: block; margin-top: 6px; cursor: zoom-in;
+  .msg img.photoMsg, .msg video.videoMsg, .msg audio.audioMsg {
+    max-width: 220px; border-radius: 8px; display: block; margin-top: 6px;
   }
+  .msg video.videoMsg { max-height: 260px; }
+  .msg audio.audioMsg { width: 220px; margin-top: 6px; }
   .locBox {
     display: inline-block; margin-top: 6px; padding: 8px 12px;
     border: 1px solid rgba(109,109,255,.5); border-radius: 8px; font-size: 12px;
     color: #a5a5ff; text-decoration: none; background: rgba(109,109,255,.1);
   }
+
   footer {
     display: flex; gap: 6px; padding: 10px 12px;
     background: rgba(12, 12, 22, 0.95); backdrop-filter: blur(12px);
     border-top: 1px solid rgba(255,255,255,0.08);
-    flex-shrink: 0; align-items: center;
+    flex-shrink: 0; align-items: center; flex-wrap: wrap;
   }
   .iconBtn {
     background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
-    color: #c5c5e0; padding: 9px 11px; font-family: inherit; font-size: 13px;
+    color: #c5c5e0; padding: 9px 9px; font-family: inherit; font-size: 12px;
     cursor: pointer; border-radius: 8px; flex-shrink: 0;
   }
   #text {
-    flex: 1; background: rgba(255,255,255,0.04);
+    flex: 1; min-width: 120px; background: rgba(255,255,255,0.04);
     border: 1px solid rgba(255,255,255,0.1); color: #fff;
     padding: 10px 12px; font-family: inherit; font-size: 14px; border-radius: 8px; outline: none;
   }
@@ -182,12 +263,13 @@
   #text:focus { border-color: #6d6dff; }
   #sendBtn {
     background: linear-gradient(135deg, #4f46e5, #7c3aed);
-    color: #fff; border: none; padding: 0 16px; height: 40px;
+    color: #fff; border: none; padding: 0 14px; height: 40px;
     font-family: inherit; font-size: 13px; font-weight: 600;
     cursor: pointer; border-radius: 8px; flex-shrink: 0;
     box-shadow: 0 4px 12px rgba(79,70,229,.35);
   }
 
+  /* Lightbox */
   #lightbox {
     position: fixed; inset: 0; background: rgba(0,0,0,.92);
     display: none; justify-content: center; align-items: center;
@@ -199,15 +281,95 @@
     box-shadow: 0 0 30px rgba(109,109,255,.4); border-radius: 10px;
     background: #000; object-fit: contain;
   }
-  #lightbox .lbName {
-    margin-top: 14px; color: #fff; font-size: 14px; font-weight: 600;
-  }
+  #lightbox .lbName { margin-top: 14px; color: #fff; font-size: 14px; font-weight: 600; }
   #lightbox .lbClose {
     margin-top: 16px; background: rgba(239,68,68,.15);
     color: #ff6b81; border: 1px solid rgba(239,68,68,.4);
     padding: 9px 22px; font-family: inherit; font-size: 13px;
     cursor: pointer; border-radius: 8px;
   }
+
+  /* Modal buat status */
+  #statusModal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.85);
+    display: none; justify-content: center; align-items: center;
+    z-index: 9998; padding: 20px;
+  }
+  #statusModal.show { display: flex; }
+  .modalBox {
+    background: #12121f; border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px; padding: 20px; width: 100%; max-width: 360px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.7);
+  }
+  .modalBox h3 { color: #fff; font-size: 16px; margin-bottom: 12px; }
+  .modalBox textarea {
+    width: 100%; min-height: 80px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1); color: #fff;
+    padding: 10px; font-family: inherit; font-size: 14px; border-radius: 8px;
+    outline: none; resize: vertical;
+  }
+  .modalBox textarea::placeholder { color: #5a5a75; }
+  .modalBox .row { display: flex; gap: 8px; margin-top: 10px; }
+  .modalBox label {
+    flex: 1; text-align: center; padding: 9px;
+    border: 1px solid rgba(109,109,255,.5); border-radius: 8px;
+    background: rgba(109,109,255,.1); color: #a5a5ff;
+    font-size: 12px; cursor: pointer;
+  }
+  .modalBox input[type="file"] { display: none; }
+  .modalBox .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .modalBox .actions button {
+    flex: 1; padding: 11px; border: none; border-radius: 8px;
+    font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .modalBox .cancelBtn { background: rgba(255,255,255,0.08); color: #c5c5e0; }
+  .modalBox .postBtn { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; }
+  .modalBox .preview {
+    margin-top: 10px; font-size: 12px; color: #a5a5ff;
+  }
+
+  /* Status viewer full */
+  #statusViewer {
+    position: fixed; inset: 0; background: #000;
+    display: none; flex-direction: column; z-index: 9999;
+  }
+  #statusViewer.show { display: flex; }
+  .viewerTop {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px; color: #fff;
+    background: linear-gradient(to bottom, rgba(0,0,0,.7), transparent);
+  }
+  .viewerTop img {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid #6d6dff; object-fit: cover;
+  }
+  .viewerTop .vinfo { flex: 1; }
+  .viewerTop .vname { font-size: 14px; font-weight: 600; }
+  .viewerTop .vtime { font-size: 11px; color: #b5b5d0; margin-top: 1px; }
+  .viewerTop .vclose {
+    background: rgba(255,255,255,0.1); border: none; color: #fff;
+    font-size: 18px; width: 34px; height: 34px; border-radius: 50%;
+    cursor: pointer;
+  }
+  .viewerBody {
+    flex: 1; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; padding: 16px; gap: 14px;
+    overflow-y: auto;
+  }
+  .viewerBody video, .viewerBody img {
+    max-width: 92vw; max-height: 65vh; border-radius: 12px;
+    box-shadow: 0 0 30px rgba(109,109,255,.4);
+  }
+  .viewerBody .vtext {
+    color: #fff; font-size: 18px; line-height: 1.5; text-align: center;
+    padding: 0 10px; white-space: pre-wrap;
+  }
+  .viewerFooter {
+    padding: 14px 16px; text-align: center; color: #b5b5d0; font-size: 12px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    background: rgba(0,0,0,.85);
+  }
+
   ::-webkit-scrollbar { width: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
@@ -236,8 +398,14 @@
   </div>
 </header>
 
+<!-- Tab utama: ANGGOTA & STATUS -->
+<div class="mainTabs" id="mainTabs">
+  <button id="tabMembers" class="active">ANGGOTA</button>
+  <button id="tabStatus">STATUS</button>
+</div>
+
+<!-- PANEL ANGGOTA -->
 <div class="panel active" id="panelMembers">
-  <div class="sectionTitle">Daftar Anggota</div>
   <div class="searchBar">
     <input id="searchInput" placeholder="Cari username...">
   </div>
@@ -246,6 +414,20 @@
   </div>
 </div>
 
+<!-- PANEL STATUS -->
+<div class="panel" id="panelStatus">
+  <div class="statusBox" id="statusBox">
+    <div class="statusTopBar">
+      <div class="title">Status Terbaru</div>
+      <button class="addBtn" id="addStatusBtn">+ Buat Status</button>
+    </div>
+    <div id="statusList">
+      <div class="emptyMsg">Memuat status...</div>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL CHAT -->
 <div class="panel" id="panelChat">
   <div id="chatTitle" style="display:flex;align-items:center;">
     <span id="chatWithName">// sesi</span>
@@ -253,6 +435,8 @@
   <div id="chatBox"></div>
   <footer>
     <button class="iconBtn" id="photoBtn" title="Kirim foto">IMG</button>
+    <button class="iconBtn" id="videoBtn" title="Kirim video">VID</button>
+    <button class="iconBtn" id="vnBtn" title="Rekam suara">VN</button>
     <button class="iconBtn" id="locBtn" title="Bagikan lokasi">LOC</button>
     <input id="text" placeholder="Ketik pesan...">
     <button id="sendBtn">Kirim</button>
@@ -260,11 +444,46 @@
 </div>
 
 <input id="chatPhotoInput" type="file" accept="image/*" style="display:none">
+<input id="chatVideoInput" type="file" accept="video/*" style="display:none">
 
+<!-- Lightbox foto -->
 <div id="lightbox">
   <img id="lbImg" src="" alt="">
   <div class="lbName" id="lbName"></div>
   <button class="lbClose" id="lbClose">Tutup</button>
+</div>
+
+<!-- Modal buat status -->
+<div id="statusModal">
+  <div class="modalBox">
+    <h3>Buat Status (24 jam)</h3>
+    <textarea id="statusTextInput" placeholder="Tulis sesuatu..."></textarea>
+    <div class="row">
+      <label for="statusPhotoInput">📷 Foto</label>
+      <label for="statusVideoInput">🎬 Video</label>
+    </div>
+    <input id="statusPhotoInput" type="file" accept="image/*">
+    <input id="statusVideoInput" type="file" accept="video/*">
+    <div class="preview" id="statusPreviewInfo"></div>
+    <div class="actions">
+      <button class="cancelBtn" id="statusCancelBtn">Batal</button>
+      <button class="postBtn" id="statusPostBtn">Posting</button>
+    </div>
+  </div>
+</div>
+
+<!-- Status viewer -->
+<div id="statusViewer">
+  <div class="viewerTop">
+    <img id="vAvatar" src="" alt="">
+    <div class="vinfo">
+      <div class="vname" id="vName"></div>
+      <div class="vtime" id="vTime"></div>
+    </div>
+    <button class="vclose" id="vClose">✕</button>
+  </div>
+  <div class="viewerBody" id="vBody"></div>
+  <div class="viewerFooter" id="vFooter"></div>
 </div>
 
 <script type="module">
@@ -284,6 +503,7 @@ let memberPhotoCache = {};
 let allChatsListeners = [];
 let notifications = [];
 let myUserChats = {};
+let statusMediaTemp = { type: null, data: null };
 
 function makeRoomId(a, b) { return [a, b].sort().join('_'); }
 
@@ -291,15 +511,11 @@ function defaultAvatar(name) {
   const initial = (name || '?').charAt(0).toUpperCase();
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60">
-       <defs>
-         <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-           <stop offset="0" stop-color="#4f46e5"/>
-           <stop offset="1" stop-color="#7c3aed"/>
-         </linearGradient>
-       </defs>
+       <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+         <stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#7c3aed"/>
+       </linearGradient></defs>
        <circle cx="30" cy="30" r="30" fill="url(#g)"/>
-       <text x="30" y="38" font-size="26" font-family="Arial"
-             fill="#fff" text-anchor="middle" font-weight="bold">${initial}</text>
+       <text x="30" y="38" font-size="26" font-family="Arial" fill="#fff" text-anchor="middle" font-weight="bold">${initial}</text>
      </svg>`);
 }
 
@@ -324,7 +540,37 @@ function compressImage(file, maxSize = 500, quality = 0.7) {
   });
 }
 
-// LIGHTBOX
+function fileToDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+// Waktu relatif
+function timeAgo(ts) {
+  const diff = Math.floor((Date.now() - ts) / 1000);
+  if (diff < 10) return 'baru saja';
+  if (diff < 60) return diff + ' dtk lalu';
+  if (diff < 3600) return Math.floor(diff / 60) + ' mnt lalu';
+  if (diff < 86400) return Math.floor(diff / 3600) + ' jm lalu';
+  return Math.floor(diff / 86400) + ' hr lalu';
+}
+function jamWaktu(ts) {
+  const d = new Date(ts);
+  const pad = n => String(n).padStart(2, '0');
+  return pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function formatJamLengkap(ts) {
+  const d = new Date(ts);
+  const hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][d.getDay()];
+  const bln = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][d.getMonth()];
+  return `${hari}, ${d.getDate()} ${bln} ${d.getFullYear()} • ${jamWaktu(ts)}`;
+}
+
+// ===== LIGHTBOX =====
 const lightbox = document.getElementById('lightbox');
 const lbImg = document.getElementById('lbImg');
 const lbName = document.getElementById('lbName');
@@ -342,30 +588,36 @@ function hideLightbox() {
 document.getElementById('lbClose').onclick = hideLightbox;
 lightbox.onclick = (e) => { if (e.target === lightbox) hideLightbox(); };
 
-// PANEL
+// ===== PANEL & TAB =====
 const backHeaderBtn = document.getElementById('backHeaderBtn');
+const mainTabs = document.getElementById('mainTabs');
 function showPanel(id) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  backHeaderBtn.classList.toggle('show', id === 'panelChat');
+  const isChat = id === 'panelChat';
+  backHeaderBtn.classList.toggle('show', isChat);
+  mainTabs.style.display = isChat ? 'none' : 'flex';
 }
+function setTab(tab) {
+  document.getElementById('tabMembers').classList.toggle('active', tab === 'members');
+  document.getElementById('tabStatus').classList.toggle('active', tab === 'status');
+  showPanel(tab === 'members' ? 'panelMembers' : 'panelStatus');
+}
+document.getElementById('tabMembers').onclick = () => setTab('members');
+document.getElementById('tabStatus').onclick = () => setTab('status');
 
-// NOTIFIKASI
+// ===== NOTIFIKASI =====
 const bellBtn = document.getElementById('bellBtn');
 const bellBadge = document.getElementById('bellBadge');
 const notifPanel = document.getElementById('notifPanel');
-
 bellBtn.onclick = (e) => {
   e.stopPropagation();
   notifPanel.classList.toggle('show');
   renderNotifPanel();
 };
 document.addEventListener('click', (e) => {
-  if (!notifPanel.contains(e.target) && e.target !== bellBtn) {
-    notifPanel.classList.remove('show');
-  }
+  if (!notifPanel.contains(e.target) && e.target !== bellBtn) notifPanel.classList.remove('show');
 });
-
 function renderNotifPanel() {
   if (notifications.length === 0) {
     notifPanel.innerHTML = '<div class="notifEmpty">Tidak ada pesan baru</div>';
@@ -377,8 +629,7 @@ function renderNotifPanel() {
     div.className = 'notifItem';
     div.innerHTML = `
       <img src="${n.photo || defaultAvatar(n.fromName)}" alt="">
-      <div class="txt"><b>@${n.fromName}</b>: ${n.preview}</div>
-    `;
+      <div class="txt"><b>@${n.fromName}</b>: ${n.preview}</div>`;
     div.onclick = () => {
       notifPanel.classList.remove('show');
       openRoom(n.partnerUid, n.fromName);
@@ -403,7 +654,7 @@ function clearNotifForRoom(roomId) {
   renderNotifPanel();
 }
 
-// INIT
+// ===== INIT =====
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.href = 'index.html'; return; }
   myUid = user.uid;
@@ -428,6 +679,9 @@ onAuthStateChanged(auth, async (user) => {
     myUserChats = snapRooms.exists() ? snapRooms.val() : {};
     initRoomListeners();
   });
+
+  // Dengarkan status realtime
+  onValue(ref(db, 'status'), () => renderStatusList());
 });
 
 async function loadAllMembers() {
@@ -479,6 +733,8 @@ function initRoomListeners() {
         const lastMsg = incoming[incoming.length - 1];
         let preview = '';
         if (lastMsg.type === 'photo') preview = '[ Foto ]';
+        else if (lastMsg.type === 'video') preview = '[ Video ]';
+        else if (lastMsg.type === 'voice') preview = '[ Pesan Suara ]';
         else if (lastMsg.type === 'location') preview = '[ Lokasi ]';
         else preview = lastMsg.text || '';
         addNotification({
@@ -488,7 +744,6 @@ function initRoomListeners() {
       }
       if (activeRoom === roomId) renderChat(msgs);
     });
-
     allChatsListeners.push({ roomId, partnerUid, partnerName, unsubscribe: unsub });
     activeRoomIds.add(roomId);
   }
@@ -510,6 +765,10 @@ function renderChat(msgs) {
     let content = '';
     if (m.type === 'photo' && m.photo) {
       content = `<img class="photoMsg" src="${m.photo}" alt="foto">`;
+    } else if (m.type === 'video' && m.video) {
+      content = `<video class="videoMsg" src="${m.video}" controls playsinline></video>`;
+    } else if (m.type === 'voice' && m.voice) {
+      content = `<audio class="audioMsg" src="${m.voice}" controls></audio>`;
     } else if (m.type === 'location' && m.lat && m.lng) {
       const mapsUrl = `https://www.google.com/maps?q=${m.lat},${m.lng}`;
       content = `<a class="locBox" href="${mapsUrl}" target="_blank" rel="noopener">📍 Lokasi: ${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</a>`;
@@ -553,18 +812,200 @@ function renderMembers(filter) {
         <div class="name">@${m.username}</div>
         <div class="status">Klik untuk mulai obrolan</div>
       </div>
-      <div class="go">Chat ›</div>
-    `;
+      <div class="go">Chat ›</div>`;
     div.querySelector('img').onclick = (e) => { e.stopPropagation(); showLightbox(m.photo, m.username); };
     div.onclick = () => openRoom(m.uid, m.username);
     box.appendChild(div);
   });
 }
-
 document.getElementById('searchInput').addEventListener('input', (e) => {
   renderMembers(e.target.value.trim().toLowerCase());
 });
 
+// ===== STATUS =====
+async function renderStatusList() {
+  const box = document.getElementById('statusList');
+  const snap = await get(ref(db, 'status'));
+  const data = snap.exists() ? snap.val() : {};
+
+  // Kumpulkan semua status dari semua user, urutkan terbaru
+  let items = [];
+  for (const [uid, userStatuses] of Object.entries(data)) {
+    if (!userStatuses) continue;
+    // Ambil foto & nama
+    const uSnap = await get(ref(db, 'users/' + uid));
+    const uData = uSnap.exists() ? uSnap.val() : {};
+    const name = uData.username || 'user';
+    const photo = uData.photo || defaultAvatar(name);
+
+    for (const [sid, st] of Object.entries(userStatuses)) {
+      if (!st || !st.timestamp) continue;
+      if (Date.now() - st.timestamp > 24 * 3600 * 1000) continue; // kadaluarsa 24 jam
+      items.push({ uid, name, photo, sid, ...st });
+    }
+  }
+  items.sort((a, b) => b.timestamp - a.timestamp);
+
+  if (items.length === 0) {
+    box.innerHTML = '<div class="emptyMsg">Belum ada status. Buat status pertamamu!</div>';
+    return;
+  }
+  box.innerHTML = '';
+  items.forEach(it => {
+    const card = document.createElement('div');
+    card.className = 'statusCard';
+
+    let mediaHtml = '';
+    if (it.type === 'photo' && it.media) {
+      mediaHtml = `<div class="statusMediaWrap"><img src="${it.media}" alt=""><div class="playOverlay"><div class="tri">👁</div></div></div>`;
+    } else if (it.type === 'video' && it.media) {
+      mediaHtml = `<div class="statusMediaWrap"><video src="${it.media}" controls playsinline></video></div>`;
+    }
+
+    const textHtml = it.text ? `<div class="statusText">${escapeHtml(it.text)}</div>` : '';
+
+    const delHtml = it.uid === myUid
+      ? `<button class="delBtn" data-sid="${it.sid}">Hapus</button>`
+      : `<span>${formatJamLengkap(it.timestamp)}</span>`;
+
+    card.innerHTML = `
+      <div class="statusHeader">
+        <img src="${it.photo}" alt="">
+        <div class="meta">
+          <div class="uname">@${it.name}</div>
+          <div class="time">${timeAgo(it.timestamp)}</div>
+        </div>
+        <div class="icon">⋯</div>
+      </div>
+      ${textHtml}
+      ${mediaHtml}
+      <div class="statusFooter">
+        <span>🕒 ${jamWaktu(it.timestamp)}</span>
+        ${delHtml}
+      </div>`;
+
+    card.querySelector('.statusHeader img').onclick = (e) => {
+      e.stopPropagation(); showLightbox(it.photo, it.name);
+    };
+    card.querySelector('.statusMediaWrap')?.addEventListener('click', () => openStatusViewer(it));
+    if (it.type !== 'video') {
+      card.querySelector('.statusCard').onclick = (e) => {
+        if (e.target.closest('.delBtn')) return;
+        openStatusViewer(it);
+      };
+    }
+    const delBtn = card.querySelector('.delBtn');
+    if (delBtn) {
+      delBtn.onclick = async (e) => {
+        e.stopPropagation();
+        if (!confirm('Hapus status ini?')) return;
+        await remove(ref(db, `status/${it.uid}/${it.sid}`));
+      };
+    }
+    box.appendChild(card);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function openStatusViewer(it) {
+  const viewer = document.getElementById('statusViewer');
+  document.getElementById('vAvatar').src = it.photo;
+  document.getElementById('vName').textContent = '@' + it.name;
+  document.getElementById('vTime').textContent = timeAgo(it.timestamp) + ' • ' + jamWaktu(it.timestamp);
+
+  const body = document.getElementById('vBody');
+  body.innerHTML = '';
+  if (it.type === 'photo' && it.media) {
+    const img = document.createElement('img');
+    img.src = it.media;
+    body.appendChild(img);
+  } else if (it.type === 'video' && it.media) {
+    const v = document.createElement('video');
+    v.src = it.media; v.controls = true; v.autoplay = true; v.playsInline = true;
+    v.style.maxWidth = '92vw'; v.style.maxHeight = '65vh';
+    body.appendChild(v);
+  }
+  if (it.text) {
+    const t = document.createElement('div');
+    t.className = 'vtext';
+    t.textContent = it.text;
+    body.appendChild(t);
+  }
+  document.getElementById('vFooter').textContent =
+    'Diposting: ' + formatJamLengkap(it.timestamp);
+
+  viewer.classList.add('show');
+}
+document.getElementById('vClose').onclick = () => {
+  document.getElementById('statusViewer').classList.remove('show');
+  document.getElementById('vBody').innerHTML = '';
+};
+
+// Modal buat status
+const statusModal = document.getElementById('statusModal');
+document.getElementById('addStatusBtn').onclick = () => {
+  statusMediaTemp = { type: null, data: null };
+  document.getElementById('statusTextInput').value = '';
+  document.getElementById('statusPreviewInfo').textContent = '';
+  document.getElementById('statusPhotoInput').value = '';
+  document.getElementById('statusVideoInput').value = '';
+  statusModal.classList.add('show');
+};
+document.getElementById('statusCancelBtn').onclick = () => {
+  statusModal.classList.remove('show');
+};
+
+document.getElementById('statusPhotoInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    document.getElementById('statusPreviewInfo').textContent = 'Memproses foto...';
+    const dataUrl = await compressImage(file, 700, 0.75);
+    statusMediaTemp = { type: 'photo', data: dataUrl };
+    document.getElementById('statusPreviewInfo').textContent = '✓ Foto siap diposting';
+  } catch {
+    document.getElementById('statusPreviewInfo').textContent = 'Gagal memproses foto';
+  }
+});
+document.getElementById('statusVideoInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    document.getElementById('statusPreviewInfo').textContent = '⚠ Video maksimal 5MB agar ringan';
+    return;
+  }
+  try {
+    document.getElementById('statusPreviewInfo').textContent = 'Memproses video...';
+    const dataUrl = await fileToDataURL(file);
+    statusMediaTemp = { type: 'video', data: dataUrl };
+    document.getElementById('statusPreviewInfo').textContent = '✓ Video siap diposting';
+  } catch {
+    document.getElementById('statusPreviewInfo').textContent = 'Gagal memproses video';
+  }
+});
+
+document.getElementById('statusPostBtn').onclick = async () => {
+  const text = document.getElementById('statusTextInput').value.trim();
+  if (!text && !statusMediaTemp.data) {
+    alert('Isi teks atau pilih foto/video dulu');
+    return;
+  }
+  const payload = {
+    timestamp: Date.now(),
+    text: text || '',
+    type: statusMediaTemp.type || 'text',
+    media: statusMediaTemp.data || null
+  };
+  await push(ref(db, 'status/' + myUid), payload);
+  statusModal.classList.remove('show');
+};
+
+// ===== BUKA ROOM =====
 function openRoom(partnerUid, partnerName) {
   if (unsubscribeChat) { unsubscribeChat(); unsubscribeChat = null; }
   activePartner = partnerName;
@@ -596,10 +1037,11 @@ function openRoom(partnerUid, partnerName) {
 function goBackFromChat() {
   if (unsubscribeChat) { unsubscribeChat(); unsubscribeChat = null; }
   activeRoom = null; activePartner = null; activePartnerUid = null;
-  showPanel('panelMembers');
+  setTab('members');
 }
 backHeaderBtn.onclick = goBackFromChat;
 
+// ===== KIRIM TEKS =====
 async function sendText() {
   const text = document.getElementById('text').value.trim();
   if (!text || !activeRoom) return;
@@ -615,6 +1057,7 @@ document.getElementById('text').addEventListener('keypress', (e) => {
   if (e.key === 'Enter') sendText();
 });
 
+// ===== KIRIM FOTO =====
 const chatPhotoInput = document.getElementById('chatPhotoInput');
 document.getElementById('photoBtn').onclick = () => {
   if (!activeRoom) { alert('Buka chat dulu'); return; }
@@ -635,6 +1078,87 @@ chatPhotoInput.addEventListener('change', async () => {
   chatPhotoInput.value = '';
 });
 
+// ===== KIRIM VIDEO =====
+const chatVideoInput = document.getElementById('chatVideoInput');
+document.getElementById('videoBtn').onclick = () => {
+  if (!activeRoom) { alert('Buka chat dulu'); return; }
+  chatVideoInput.click();
+};
+chatVideoInput.addEventListener('change', async () => {
+  const file = chatVideoInput.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('video/')) { alert('Harus video'); return; }
+  if (file.size > 5 * 1024 * 1024) {
+    alert('Video maksimal 5MB agar tidak memberatkan database');
+    chatVideoInput.value = '';
+    return;
+  }
+  try {
+    const dataUrl = await fileToDataURL(file);
+    await push(ref(db, 'chats/' + activeRoom), {
+      type: 'video', video: dataUrl,
+      fromUid: myUid, fromName: myUsername, fromPhoto: myPhoto,
+      timestamp: Date.now()
+    });
+  } catch { alert('Gagal memproses video'); }
+  chatVideoInput.value = '';
+});
+
+// ===== PESAN SUARA (Voice Note) =====
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordingStream = null;
+let isRecording = false;
+
+const vnBtn = document.getElementById('vnBtn');
+vnBtn.onclick = async () => {
+  if (!activeRoom) { alert('Buka chat dulu'); return; }
+
+  if (!isRecording) {
+    try {
+      recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(recordingStream);
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) recordedChunks.push(e.data);
+      };
+      mediaRecorder.onstop = async () => {
+        const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+        recordingStream.getTracks().forEach(t => t.stop());
+        if (blob.size > 2 * 1024 * 1024) {
+          alert('Pesan suara terlalu panjang (maks ±2MB)');
+          return;
+        }
+        try {
+          const dataUrl = await fileToDataURL(blob);
+          await push(ref(db, 'chats/' + activeRoom), {
+            type: 'voice', voice: dataUrl,
+            fromUid: myUid, fromName: myUsername, fromPhoto: myPhoto,
+            timestamp: Date.now()
+          });
+        } catch (err) {
+          alert('Gagal mengirim pesan suara: ' + err.message);
+        }
+      };
+      mediaRecorder.start();
+      isRecording = true;
+      vnBtn.textContent = '⏹';
+      vnBtn.style.background = 'rgba(239,68,68,.3)';
+      vnBtn.style.borderColor = '#ef4444';
+    } catch (err) {
+      alert('Tidak bisa akses mikrofon: ' + err.message +
+            '\nPastikan izin mikrofon diizinkan di browser.');
+    }
+  } else {
+    mediaRecorder.stop();
+    isRecording = false;
+    vnBtn.textContent = 'VN';
+    vnBtn.style.background = '';
+    vnBtn.style.borderColor = '';
+  }
+};
+
+// ===== LOKASI =====
 document.getElementById('locBtn').onclick = () => {
   if (!activeRoom) { alert('Buka chat dulu'); return; }
   if (!navigator.geolocation) { alert('Browser tidak mendukung lokasi'); return; }
@@ -650,32 +1174,30 @@ document.getElementById('locBtn').onclick = () => {
   }, { enableHighAccuracy: true, timeout: 10000 });
 };
 
+// ===== HAPUS AKUN =====
 document.getElementById('deleteAccBtn').onclick = async () => {
   if (!myUid) return;
   if (!confirm('HAPUS AKUN?\nSemua data akan dihapus permanen.\nLanjutkan?')) return;
   if (!confirm('Konfirmasi terakhir: yakin hapus akun @' + myUsername + '?')) return;
-
   try {
     if (unsubscribeChat) unsubscribeChat();
     allChatsListeners.forEach(l => { try { l.unsubscribe(); } catch(e){} });
-
     await remove(ref(db, 'usernames/' + myUsername));
     await remove(ref(db, 'friends/' + myUid));
     await remove(ref(db, 'userChats/' + myUid));
     await remove(ref(db, 'users/' + myUid));
-
+    await remove(ref(db, 'status/' + myUid));
     try {
       await deleteUser(auth.currentUser);
     } catch (err) {
       if (err.code === 'auth/requires-recent-login') {
-        alert('Data dihapus. Untuk menghapus akun Auth, login ulang lalu buka menu hapus lagi.');
+        alert('Data dihapus. Login ulang lalu buka menu hapus lagi untuk selesaikan penghapusan Auth.');
         await signOut(auth);
         window.location.href = 'index.html';
         return;
       }
       throw err;
     }
-
     await signOut(auth);
     localStorage.removeItem('savedUsername');
     alert('Akun berhasil dihapus.');
